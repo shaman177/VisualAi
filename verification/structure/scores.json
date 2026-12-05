@@ -1,0 +1,80 @@
+{
+  "pass": "structure",
+  "avgSilhouetteIoU": 0.6601,
+  "maxAspectRatioErrorPct": 16.741,
+  "maxAlignmentError": 0.0586,
+  "avgMeanLumaDiff": 59.79,
+  "renderStats": {
+    "calls": 78,
+    "triangles": 5368,
+    "geometries": 78,
+    "programs": 2,
+    "sceneChildren": 6
+  },
+  "views": {
+    "front": {
+      "ref": "large (2).png",
+      "silhouetteIoU": 0.5785,
+      "aspectRatioErrorPct": 5.357,
+      "alignmentError": 0.0364,
+      "meanLumaDiff": 62.78,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_front.png"
+    },
+    "side": {
+      "ref": "large (1).png",
+      "silhouetteIoU": 0.6191,
+      "aspectRatioErrorPct": 16.251,
+      "alignmentError": 0.0484,
+      "meanLumaDiff": 61.25,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_side.png"
+    },
+    "iso_fr": {
+      "ref": "large.png",
+      "silhouetteIoU": 0.6184,
+      "aspectRatioErrorPct": 16.741,
+      "alignmentError": 0.0323,
+      "meanLumaDiff": 56.8,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_iso_fr.png"
+    },
+    "iso_fl": {
+      "ref": "large (5).png",
+      "silhouetteIoU": 0.5954,
+      "aspectRatioErrorPct": 9.578,
+      "alignmentError": 0.0586,
+      "meanLumaDiff": 57.04,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_iso_fl.png"
+    },
+    "iso_br": {
+      "ref": "large (3).png",
+      "silhouetteIoU": 0.6292,
+      "aspectRatioErrorPct": 14.082,
+      "alignmentError": 0.0337,
+      "meanLumaDiff": 61.85,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_iso_br.png"
+    },
+    "iso_bl": {
+      "ref": "large (4).png",
+      "silhouetteIoU": 0.5225,
+      "aspectRatioErrorPct": 9.581,
+      "alignmentError": 0.0454,
+      "meanLumaDiff": 63.55,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_iso_bl.png"
+    },
+    "ortho_front": {
+      "ref": "fanel_mikser_005.png",
+      "silhouetteIoU": 0.9081,
+      "aspectRatioErrorPct": 0.638,
+      "alignmentError": 0.0057,
+      "meanLumaDiff": 55.45,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_ortho_front.png"
+    },
+    "ortho_side": {
+      "ref": "fanel_mikser_006.png",
+      "silhouetteIoU": 0.8094,
+      "aspectRatioErrorPct": 3.683,
+      "alignmentError": 0.0191,
+      "meanLumaDiff": 59.63,
+      "comparePng": "D:\\2dto3d\\verification\\structure\\compare_ortho_side.png"
+    }
+  }
+}
