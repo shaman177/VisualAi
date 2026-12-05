@@ -1,0 +1,93 @@
+{
+  "pass": "optimization",
+  "cadAvgSilhouetteIoU": 0.8963,
+  "cadMaxAspectRatioErrorPct": 0.724,
+  "avgSilhouetteIoU": 0.6468,
+  "maxAspectRatioErrorPct": 19.016,
+  "maxAlignmentError": 0.0477,
+  "studioAvgMeanLumaDiff": 49.39,
+  "studioAvgMedianLumaDelta": 30.61,
+  "avgMeanLumaDiff": 60.37,
+  "stainlessVsRubberContrast": 4.88,
+  "renderStats": {
+    "calls": 30,
+    "triangles": 8984,
+    "geometries": 44,
+    "programs": 9,
+    "hasEnvironment": true
+  },
+  "views": {
+    "front": {
+      "ref": "large (2).png",
+      "silhouetteIoU": 0.5587,
+      "aspectRatioErrorPct": 5.357,
+      "alignmentError": 0.0471,
+      "meanLumaDiff": 51.59,
+      "medianLumaDelta": 39.33,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_front.png"
+    },
+    "side": {
+      "ref": "large (1).png",
+      "silhouetteIoU": 0.63,
+      "aspectRatioErrorPct": 19.016,
+      "alignmentError": 0.0477,
+      "meanLumaDiff": 47.42,
+      "medianLumaDelta": 38.0,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_side.png"
+    },
+    "iso_fr": {
+      "ref": "large.png",
+      "silhouetteIoU": 0.6452,
+      "aspectRatioErrorPct": 7.409,
+      "alignmentError": 0.0421,
+      "meanLumaDiff": 54.34,
+      "medianLumaDelta": 35.67,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_iso_fr.png"
+    },
+    "iso_fl": {
+      "ref": "large (5).png",
+      "silhouetteIoU": 0.5359,
+      "aspectRatioErrorPct": 1.042,
+      "alignmentError": 0.0373,
+      "meanLumaDiff": 46.53,
+      "medianLumaDelta": 27.0,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_iso_fl.png"
+    },
+    "iso_br": {
+      "ref": "large (3).png",
+      "silhouetteIoU": 0.5508,
+      "aspectRatioErrorPct": 7.088,
+      "alignmentError": 0.0188,
+      "meanLumaDiff": 50.35,
+      "medianLumaDelta": 26.33,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_iso_br.png"
+    },
+    "iso_bl": {
+      "ref": "large (4).png",
+      "silhouetteIoU": 0.4615,
+      "aspectRatioErrorPct": 1.704,
+      "alignmentError": 0.0215,
+      "meanLumaDiff": 46.09,
+      "medianLumaDelta": 17.33,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_iso_bl.png"
+    },
+    "ortho_front": {
+      "ref": "fanel_mikser_005.png",
+      "silhouetteIoU": 0.8928,
+      "aspectRatioErrorPct": 0.724,
+      "alignmentError": 0.0153,
+      "meanLumaDiff": 76.9,
+      "medianLumaDelta": 70.33,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_ortho_front.png"
+    },
+    "ortho_side": {
+      "ref": "fanel_mikser_006.png",
+      "silhouetteIoU": 0.8999,
+      "aspectRatioErrorPct": 0.134,
+      "alignmentError": 0.0201,
+      "meanLumaDiff": 109.7,
+      "medianLumaDelta": 111.67,
+      "comparePng": "D:\\2dto3d\\verification\\optimization\\compare_ortho_side.png"
+    }
+  }
+}
