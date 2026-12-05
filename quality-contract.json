@@ -1,0 +1,192 @@
+{
+  "project": "fanel_mikser_3d_reconstruction",
+  "phase": "0_validated",
+  "unitConvention": {
+    "threeJsUnit": "meter",
+    "normalizationBasis": "frameOuterWidth = 1.000",
+    "coordinateSystem": {
+      "origin": "floor_center_under_frame (X=0 center width, Y=0 floor plane, Z=0 center depth)",
+      "axes": "+X right (hopper/rightPump side), +Y up, +Z front (controlSwitchBox/louvers side)"
+    },
+    "referenceScaleNote": "All proportions derived from orthographic CAD views fanel_mikser_005.png (W=759px) and fanel_mikser_006.png (D=626px, scale 1.2175x) plus studio renders large.png..large (5).png."
+  },
+  "targetProportions": {
+    "frameWidth": 1.0,
+    "frameDepth": 0.6774,
+    "frameTopHeight": 0.7997,
+    "rubberFootHeight": 0.015,
+    "totalHeight": 0.8147,
+    "tubeSize": 0.0303,
+    "bottomRailCenterY": 0.0685,
+    "trayOuterWidth": 1.0606,
+    "trayOuterDepth": 0.6785,
+    "trayWallHeight": 0.0316,
+    "topRailHeight": 0.0369,
+    "hopperCenterX": 0.1924,
+    "hopperCenterZ": 0.0,
+    "hopperDiameter": 0.4677,
+    "hopperCollarHeight": 0.0751,
+    "hopperConeHeight": 0.3663,
+    "hopperOutletDiameter": 0.0553,
+    "manifoldCenterY": 0.175,
+    "manifoldPipeDiameter": 0.0356,
+    "verticalDischargePipeX": -0.1422,
+    "verticalDischargePipeDiameter": 0.0382,
+    "leftPump": {
+      "shroudMinX": -0.473,
+      "shroudMaxX": -0.221,
+      "shroudHeight": 0.1897,
+      "shroudDepth": 0.185,
+      "riserHeight": 0.0369,
+      "louverCount": 6
+    },
+    "rightPump": {
+      "shroudMinX": 0.278,
+      "shroudMaxX": 0.469,
+      "shroudHeight": 0.1779,
+      "shroudDepthZ": 0.2895,
+      "standoffHeight": 0.0105,
+      "louverCount": 5
+    },
+    "controlSwitchBox": {
+      "width": 0.0751,
+      "height": 0.1357,
+      "depth": 0.0448,
+      "centerX": 0.4315,
+      "topY": 0.767
+    }
+  },
+  "materialSpec": {
+    "brushedStainless": {
+      "sampledHex": "#b8b6b4",
+      "metalness": 0.88,
+      "roughness": 0.28,
+      "notes": "Sampled from large (2).png leg/rail median RGB(188,184,182)-(185,186,189) and hopper RGB(175,170,167)"
+    },
+    "polishedStainless": {
+      "sampledHex": "#bfc0c0",
+      "metalness": 0.94,
+      "roughness": 0.16,
+      "notes": "Sampled from large (2).png sanitary pipe/tri-clamp highlights RGB(191,192,192)"
+    },
+    "rubberFootAndGasket": {
+      "sampledHex": "#1c1d1f",
+      "metalness": 0.05,
+      "roughness": 0.82,
+      "notes": "Dark matte elastomer for leveling feet, tri-clamp gaskets, valve handle grip, and switch cap"
+    },
+    "louverCavity": {
+      "sampledHex": "#121315",
+      "metalness": 0.2,
+      "roughness": 0.75,
+      "notes": "Dark interior recess behind motor shroud cooling louvers"
+    }
+  },
+  "passThresholds": {
+    "blockout": {
+      "minSilhouetteIoU": 0.80,
+      "maxProportionErrorPct": 4.0,
+      "maxAlignmentError": 0.02,
+      "maxIterations": 5
+    },
+    "structure": {
+      "minSilhouetteIoU": 0.86,
+      "maxProportionErrorPct": 2.5,
+      "maxAlignmentError": 0.012,
+      "maxIterations": 5
+    },
+    "form": {
+      "minSilhouetteIoU": 0.90,
+      "maxProportionErrorPct": 1.8,
+      "maxAlignmentError": 0.008,
+      "maxIterations": 5
+    },
+    "material": {
+      "minSilhouetteIoU": 0.90,
+      "maxProportionErrorPct": 1.8,
+      "maxMeanPixelLumaDiff": 22.0,
+      "stainlessVsRubberContrastRatioMin": 2.5,
+      "maxIterations": 5
+    },
+    "lighting": {
+      "minSilhouetteIoU": 0.90,
+      "maxMeanPixelLumaDiff": 18.0,
+      "neutralStudioVerified": true,
+      "maxIterations": 5
+    },
+    "interaction": {
+      "explodeSliderWorks": true,
+      "allGroupsSelectable": true,
+      "isolateAndVisibilityWork": true,
+      "resetCameraWorks": true,
+      "maxIterations": 5
+    },
+    "optimization": {
+      "maxDrawCalls": 95,
+      "instancedPartsRequired": ["rubberFeet", "louverSlats", "clampFasteners", "pumpStandoffs"],
+      "geometryAndMaterialDisposalVerified": true,
+      "minSilhouetteIoU": 0.90,
+      "maxIterations": 5
+    }
+  },
+  "componentSpec": [
+    {
+      "name": "tubularFrame",
+      "explodeOffset": [0, -0.35, 0],
+      "contents": [
+        "4 vertical square-tube legs",
+        "4 top perimeter rails and 4 bottom perimeter rails",
+        "3 Z-running base cross-bars and 1 rear-right X-running cross-bar",
+        "Front-left upper rectangular gusset plate",
+        "4 cylindrical black rubber leveling feet with metal stems"
+      ]
+    },
+    {
+      "name": "hopperAndTray",
+      "explodeOffset": [0, 0.45, 0],
+      "contents": [
+        "Rectangular drip tray with raised perimeter rim and left/right overhang",
+        "Cylindrical upper hopper collar integrated into tray cutout",
+        "Inverted conical hopper body tapering to bottom outlet flange"
+      ]
+    },
+    {
+      "name": "leftPumpUnit",
+      "explodeOffset": [-0.45, 0, 0],
+      "contents": [
+        "Arched U-profile motor shroud with rear (-X) cooling louvers",
+        "Twin-bar raised mounting bracket",
+        "Motor end-frame collar, large tri-clamp ring, centrifugal volute",
+        "Axial +X suction ferrule and tangential +Y conical discharge nozzle"
+      ]
+    },
+    {
+      "name": "rightPumpUnit",
+      "explodeOffset": [0.45, 0, 0],
+      "contents": [
+        "Arched U-profile motor shroud along Z with 5 front (+Z) louver vents",
+        "Flat mounting base plate with 4 standoff feet",
+        "Rear (-Z) pump volute housing with -X manifold port and -Z rear tri-clamp port"
+      ]
+    },
+    {
+      "name": "sanitaryPiping",
+      "explodeOffset": [0, 0.12, 0.35],
+      "contents": [
+        "Hopper drop butterfly valve with black-grip lever handle, reducer, and Tee",
+        "Horizontal interconnecting manifold with swaged Venturi neck",
+        "Vertical discharge pipe, 90-deg forward elbow, horizontal outlet pipe, tray hanger rod, open front ferrule",
+        "Tri-clamp collars, wing-nut fasteners, and elastomer gaskets"
+      ]
+    },
+    {
+      "name": "controlSwitchBox",
+      "explodeOffset": [0.3, 0.25, 0.35],
+      "contents": [
+        "Stainless enclosure mounted on front face of front-right leg",
+        "2 upper cylindrical push-button/selector switches",
+        "1 lower collared rotary switch / E-stop knob"
+      ]
+    }
+  ]
+}
