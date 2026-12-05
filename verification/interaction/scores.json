@@ -1,0 +1,20 @@
+{
+  "pass": "interaction",
+  "dockMetrics": {
+    "dockW": 276,
+    "dockH": 393,
+    "unobstructedPct": 89.41
+  },
+  "selectionPillText": "Selected: Hopper & Drip Tray (hopperAndTray)",
+  "afterReset": {
+    "explodeVal": "0",
+    "hasPill": false,
+    "stats": {
+      "calls": 31,
+      "triangles": 8986,
+      "geometries": 45,
+      "programs": 14,
+      "hasEnvironment": true
+    }
+  }
+}
