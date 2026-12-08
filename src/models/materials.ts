@@ -136,3 +136,23 @@ export function createSelectHighlightMaterial(
   mat.emissiveIntensity = 0.35;
   return mat;
 }
+
+export type HighlightTone = "selected" | "hover" | "emergency" | "workorder" | "inspection";
+
+export function createHighlightMaterial(
+  base: THREE.MeshStandardMaterial,
+  tone: HighlightTone
+): THREE.MeshStandardMaterial {
+  const mat = base.clone();
+  const palette: Record<HighlightTone, { color: string; intensity: number }> = {
+    selected: { color: "#0f6b8e", intensity: 0.4 },
+    hover: { color: "#5cc4e4", intensity: 0.22 },
+    emergency: { color: "#c4262e", intensity: 0.4 },
+    workorder: { color: "#a15c00", intensity: 0.36 },
+    inspection: { color: "#4a55b8", intensity: 0.36 },
+  };
+  const cfg = palette[tone];
+  mat.emissive = new THREE.Color(cfg.color);
+  mat.emissiveIntensity = cfg.intensity;
+  return mat;
+}

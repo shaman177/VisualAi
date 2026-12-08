@@ -1,0 +1,47 @@
+{
+  "model_key": "fanel_mikser",
+  "name": "Fanel Mikser",
+  "code": "FM-01",
+  "category": "Sanitary Mixer",
+  "description": "Stainless-steel conical hopper mixer with dual centrifugal pumps and sanitary piping.",
+  "parts": [
+    {
+      "component_id": "tubularFrame",
+      "label": "Tubular Frame",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "hopperAndTray",
+      "label": "Hopper & Drip Tray",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "leftPumpUnit",
+      "label": "Left Pump Unit",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "rightPumpUnit",
+      "label": "Right Pump Unit",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "sanitaryPiping",
+      "label": "Sanitary Piping",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "controlSwitchBox",
+      "label": "Control Switch Box",
+      "parent_component_id": null
+    }
+  ],
+  "default_metrics": [
+    { "key": "pump_temperature", "label": "Pump temperature", "unit": "°C", "min_value": 0, "max_value": 150 },
+    { "key": "vibration", "label": "Vibration", "unit": "mm/s", "min_value": 0, "max_value": 25 },
+    { "key": "discharge_pressure", "label": "Discharge pressure", "unit": "bar", "min_value": 0, "max_value": 16 },
+    { "key": "motor_current", "label": "Motor current", "unit": "A", "min_value": 0, "max_value": 40 },
+    { "key": "flow_rate", "label": "Flow rate", "unit": "L/min", "min_value": 0, "max_value": 500 },
+    { "key": "hopper_level", "label": "Hopper level", "unit": "%", "min_value": 0, "max_value": 100 }
+  ]
+}

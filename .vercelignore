@@ -4,3 +4,11 @@ references
 verification
 .DS_Store
 *.tsbuildinfo
+.env
+.env.*
+backend/.venv
+backend/__pycache__
+backend/**/__pycache__
+backend/.pytest_cache
+backend/cmms_dev.db
+backend/storage

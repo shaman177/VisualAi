@@ -5,8 +5,9 @@ import { useGLTF } from "@react-three/drei";
 import { QualityPass } from "./MachineAssembly";
 import { MachineDefinition } from "./machines";
 import {
+  createHighlightMaterial,
   createMachineMaterials,
-  createSelectHighlightMaterial,
+  HighlightTone,
   MachineMaterials,
 } from "./materials";
 
@@ -31,7 +32,9 @@ export interface StepMachineAssemblyProps {
   selectedGroup?: string | null;
   hiddenGroups?: Record<string, boolean>;
   isolatedGroup?: string | null;
+  highlights?: Record<string, HighlightTone>;
   onSelectGroup?: (name: string | null) => void;
+  onHoverGroup?: (name: string | null) => void;
   onDrawCallCount?: (calls: number) => void;
 }
 
@@ -60,7 +63,9 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
   selectedGroup = null,
   hiddenGroups,
   isolatedGroup = null,
+  highlights,
   onSelectGroup,
+  onHoverGroup,
   onDrawCallCount,
 }) => {
   const { gl } = useThree();
@@ -75,17 +80,23 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
     [isBlockoutColors]
   );
 
-  const highlightMat = useMemo(
-    () => createSelectHighlightMaterial(materials.brushedStainless),
+  const highlightMats = useMemo(
+    () => ({
+      selected: createHighlightMaterial(materials.brushedStainless, "selected"),
+      hover: createHighlightMaterial(materials.brushedStainless, "hover"),
+      emergency: createHighlightMaterial(materials.brushedStainless, "emergency"),
+      workorder: createHighlightMaterial(materials.brushedStainless, "workorder"),
+      inspection: createHighlightMaterial(materials.brushedStainless, "inspection"),
+    }),
     [materials]
   );
 
   useEffect(() => {
     return () => {
       materials.dispose();
-      highlightMat.dispose();
+      Object.values(highlightMats).forEach((m) => m.dispose());
     };
-  }, [materials, highlightMat]);
+  }, [materials, highlightMats]);
 
   const extractedGroups: ExtractedGroup[] = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
@@ -135,6 +146,16 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
     }
   };
 
+  const handleGroupOver = (name: string) => (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (onHoverGroup) onHoverGroup(name);
+  };
+
+  const handleGroupOut = () => (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (onHoverGroup) onHoverGroup(null);
+  };
+
   const isVisible = (name: string): boolean => {
     if (isolatedGroup !== null) return isolatedGroup === name;
     if (hiddenGroups && hiddenGroups[name]) return false;
@@ -145,6 +166,7 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
     <group name={`${machine.id}Root`}>
       {extractedGroups.map((grp) => {
         const selected = selectedGroup === grp.id;
+        const tone = highlights?.[grp.id];
         return (
           <group
             key={grp.id}
@@ -154,12 +176,20 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
             name={grp.id}
             visible={isVisible(grp.id)}
             onClick={handleGroupClick(grp.id)}
+            onPointerOver={handleGroupOver(grp.id)}
+            onPointerOut={handleGroupOut()}
           >
             {grp.meshes.map((m) => (
               <mesh
                 key={m.key}
                 geometry={m.geometry}
-                material={selected ? highlightMat : materials[m.materialKey]}
+                material={
+                  selected
+                    ? highlightMats.selected
+                    : tone
+                    ? highlightMats[tone]
+                    : materials[m.materialKey]
+                }
                 castShadow
                 receiveShadow
               />

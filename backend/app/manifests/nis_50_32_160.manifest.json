@@ -1,0 +1,36 @@
+{
+  "model_key": "nis_50_32_160",
+  "name": "NIS(F)50-32-160 (0.55)",
+  "code": "NIS-50-32-160",
+  "category": "End-Suction Centrifugal Pump",
+  "description": "End-suction centrifugal pump with lantern adapter bracket and 0.55 kW motor.",
+  "parts": [
+    {
+      "component_id": "baseFrame",
+      "label": "Mounting Base Frame",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "adapterBracket",
+      "label": "Lantern Adapter Bracket",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "pumpVolute",
+      "label": "Pump Volute Casing",
+      "parent_component_id": null
+    },
+    {
+      "component_id": "electricMotor",
+      "label": "Electric Motor",
+      "parent_component_id": null
+    }
+  ],
+  "default_metrics": [
+    { "key": "pump_temperature", "label": "Pump temperature", "unit": "°C", "min_value": 0, "max_value": 150 },
+    { "key": "vibration", "label": "Vibration", "unit": "mm/s", "min_value": 0, "max_value": 25 },
+    { "key": "discharge_pressure", "label": "Discharge pressure", "unit": "bar", "min_value": 0, "max_value": 16 },
+    { "key": "motor_current", "label": "Motor current", "unit": "A", "min_value": 0, "max_value": 20 },
+    { "key": "flow_rate", "label": "Flow rate", "unit": "L/min", "min_value": 0, "max_value": 600 }
+  ]
+}

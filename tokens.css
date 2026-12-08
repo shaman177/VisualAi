@@ -1,0 +1,135 @@
+/* ==========================================================================
+   pro-admin-ui / tokens.css
+   Design tokens + base styles for an industrial maintenance (CMMS) admin console.
+   Import once at the app root, BEFORE components.css.
+   Fonts: npm i @fontsource/ibm-plex-sans @fontsource/ibm-plex-mono
+   and import weights 400, 500, 600 (sans) and 400, 500 (mono) in main.tsx.
+   ========================================================================== */
+
+:root {
+  /* ---- Colour: neutrals (steel) ---- */
+  --ink: #14202b;            /* primary text, sidebar background */
+  --steel-700: #3b4a5a;      /* secondary text */
+  --steel-500: #66768a;      /* muted text, placeholders (4.6:1 on white) */
+  --line: #d9dfe5;           /* default borders, dividers */
+  --line-strong: #c3ccd5;    /* input borders, table header rule */
+  --canvas: #f3f5f7;         /* app background */
+  --plate: #ffffff;          /* panels, tables, dialogs */
+  --plate-sunk: #eaeef2;     /* table header, disabled, code chips */
+
+  /* ---- Colour: brand ---- */
+  --coolant: #0f6b8e;        /* primary actions, links, focus */
+  --coolant-hover: #0b5873;
+  --coolant-tint: #e4f2f7;
+  --coolant-glow: #5cc4e4;   /* active marker on dark sidebar only */
+
+  /* ---- Colour: meaning (rule tiers + status). Never use for decoration ---- */
+  --emergency: #c4262e;      --emergency-tint: #fce9ea;
+  --workorder: #a15c00;      --workorder-tint: #fff1d9;
+  --inspection: #4a55b8;     --inspection-tint: #e9eaf8;
+  --success: #1e7a4c;        --success-tint: #e2f4ea;
+  --danger: var(--emergency);--danger-tint: var(--emergency-tint);
+
+  /* ---- Typography ---- */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace; /* IDs only */
+  --text-xs: 0.75rem;    /* 12 - badges, helper text */
+  --text-sm: 0.8125rem;  /* 13 - table cells, secondary */
+  --text-base: 0.875rem; /* 14 - default UI text */
+  --text-md: 1rem;       /* 16 - dialog titles, inputs on mobile */
+  --text-lg: 1.25rem;    /* 20 - section titles */
+  --text-xl: 1.5rem;     /* 24 - page titles */
+  --text-2xl: 1.875rem;  /* 30 - big numbers (use rarely) */
+  --leading: 1.5;
+  --measure: 68ch;       /* max line length for prose/help text */
+
+  /* ---- Space (4px grid) ---- */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* ---- Shape: radius scales with element size on purpose ---- */
+  --r-control: 4px;   /* buttons, inputs, badges */
+  --r-panel: 6px;     /* tables, panels */
+  --r-overlay: 10px;  /* dialogs, drawers, popovers */
+
+  /* ---- Elevation: ONLY for things that float above the page ---- */
+  --shadow-popover: 0 6px 20px rgba(20, 32, 43, 0.14), 0 0 0 1px rgba(20, 32, 43, 0.06);
+  --shadow-dialog: 0 18px 48px rgba(20, 32, 43, 0.22), 0 0 0 1px rgba(20, 32, 43, 0.08);
+
+  /* ---- Layout ---- */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
+  --content-max: 1280px;
+  --control-h: 36px;       /* default control height */
+  --control-h-lg: 44px;    /* touch / primary form actions */
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+}
+
+/* ---- Optional dark theme: set <html data-theme="dark"> ---- */
+[data-theme="dark"] {
+  --ink: #e8edf2;
+  --steel-700: #b4c0cc;
+  --steel-500: #8b9bab;
+  --line: #2b3946;
+  --line-strong: #3a4a59;
+  --canvas: #0e161d;
+  --plate: #16212b;
+  --plate-sunk: #1d2a36;
+  --coolant: #4cb6da;
+  --coolant-hover: #7accea;
+  --coolant-tint: #12303d;
+  --emergency-tint: #3a1519;  --workorder-tint: #3a2a0c;
+  --inspection-tint: #1d2147; --success-tint: #11301f;
+}
+
+/* ---- Base ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 var(--text-base)/var(--leading) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { margin: 0; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); }
+p { margin: 0; }
+a { color: var(--coolant); text-underline-offset: 2px; }
+a:hover { color: var(--coolant-hover); }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+:where(table) { border-collapse: collapse; width: 100%; }
+img, svg, canvas { display: block; max-width: 100%; }
+
+/* ---- Visible keyboard focus everywhere ---- */
+:focus-visible {
+  outline: 2px solid var(--coolant);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+
+/* ---- Utility ---- */
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.muted { color: var(--steel-500); }
+.prose { max-width: var(--measure); }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---- Respect reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
