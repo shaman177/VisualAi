@@ -4,21 +4,32 @@
   "code": "CHLF-12-20",
   "category": "Multistage Centrifugal Pump",
   "description": "Horizontal multistage stainless-steel centrifugal pump.",
+  "source_type": "CAD_STEP",
+  "model_url": "/models/chlf-t-12-20.glb",
   "parts": [
     {
       "component_id": "mountingBase",
       "label": "Mounting Base",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0, -0.09, 0]
     },
     {
       "component_id": "pumpCasing",
       "label": "Pump Head & Casing",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0.14, 0.02, 0]
+    },
+    {
+      "component_id": "portPlugs",
+      "label": "Port Plugs & Fittings",
+      "parent_component_id": null,
+      "explode_vector": [0.24, 0.02, 0]
     },
     {
       "component_id": "electricMotor",
       "label": "Electric Motor",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [-0.14, 0.02, 0]
     }
   ],
   "default_metrics": [

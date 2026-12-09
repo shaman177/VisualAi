@@ -1,10 +1,16 @@
 import { apiRequest, buildQuery, uploadWithProgress } from "./client";
 import type {
+  AiChatResponse,
+  AiStatusSummary,
+  AlertItem,
+  ApproverQueues,
   Asset,
   AssetDetail,
   AssetModelManifest,
+  AssetTelemetrySnapshot,
   AssetType,
   AssetTypeDetail,
+  AssetWorkingsPayload,
   AuditLogEntry,
   CommandCenterData,
   DashboardSummary,
@@ -12,18 +18,24 @@ import type {
   DocumentKind,
   Organization,
   PaginatedResponse,
+  PartDrawerContext,
   Plan,
   Plant,
   PlantDetail,
+  PlantScopedAssetSummary,
   Rule,
   RuleCondition,
   RuleMatch,
   RuleResponse,
   SignupStatus,
+  TechnicianWorkOrderDetail,
+  TechnicianWorkspaceData,
+  TelemetryPoint,
   TypeMetric,
   TypePart,
   User,
   UserRole,
+  WorkOrderItem,
 } from "./types";
 
 export const api = {
@@ -53,6 +65,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   me: () => apiRequest<User>("/auth/me"),
+  refresh: () => apiRequest<User>("/auth/refresh", { method: "POST" }),
+  devSwitch: (user_id: number) =>
+    apiRequest<User>("/auth/dev-switch", {
+      method: "POST",
+      body: JSON.stringify({ user_id }),
+    }),
+  aiStatus: () => apiRequest<AiStatusSummary>("/ai/status"),
 
   // Users
   listUsers: (params: { q?: string; role?: string; status?: string; page?: number; page_size?: number } = {}) =>
@@ -61,13 +80,14 @@ export const api = {
     full_name: string;
     email: string;
     role: UserRole;
+    plant_id?: number | null;
     temporary_password?: string;
   }) =>
     apiRequest<{ user: User; temporary_password: string }>("/users", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateUser: (id: number, payload: { full_name?: string; role?: UserRole }) =>
+  updateUser: (id: number, payload: { full_name?: string; role?: UserRole; plant_id?: number | null }) =>
     apiRequest<User>(`/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
@@ -141,6 +161,15 @@ export const api = {
     apiRequest<TypePart>(`/asset-types/${assetTypeId}/parts/${partId}`, {
       method: "PATCH",
       body: JSON.stringify({ label }),
+    }),
+  updateTypePart: (
+    assetTypeId: number,
+    partId: number,
+    payload: { label?: string; explode_vector?: [number, number, number] }
+  ) =>
+    apiRequest<TypePart>(`/asset-types/${assetTypeId}/parts/${partId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     }),
   updateTypeMetrics: (
     assetTypeId: number,
@@ -292,4 +321,123 @@ export const api = {
     page?: number;
     page_size?: number;
   } = {}) => apiRequest<PaginatedResponse<AuditLogEntry>>(`/audit-log${buildQuery(params)}`),
+
+  // Telemetry & Alerts (Phase C)
+  getAssetTelemetry: (assetId: number, limit = 40) =>
+    apiRequest<AssetTelemetrySnapshot>(
+      `/telemetry/assets/${assetId}${buildQuery({ limit })}`
+    ),
+  stepTelemetry: (assetId: number) =>
+    apiRequest<{
+      point: TelemetryPoint;
+      alerts_created: number[];
+      work_orders_created: number[];
+    }>(`/telemetry/assets/${assetId}/step`, { method: "POST" }),
+  injectFault: (
+    assetId: number,
+    payload: { rule_id?: number | null; metrics?: Record<string, number> }
+  ) =>
+    apiRequest<{
+      point: TelemetryPoint;
+      alerts_created: Array<{ id: number; tier: string; title: string }>;
+      work_orders_created: Array<{ id: number; tier: string; status: string; title: string }>;
+    }>(`/telemetry/assets/${assetId}/inject-fault`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  uploadTelemetryLog: (assetId: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return uploadWithProgress<{ asset_id: number; rows_loaded: number; source_type: string }>(
+      `/telemetry/assets/${assetId}/upload`,
+      fd
+    );
+  },
+  fastForwardTime: (hours: number) =>
+    apiRequest<{ fast_forwarded_hours: number; auto_approved_ids: number[] }>(
+      "/telemetry/fast-forward",
+      { method: "POST", body: JSON.stringify({ hours }) }
+    ),
+  listAlerts: (
+    params: {
+      plant_id?: number;
+      asset_id?: number;
+      tier?: string;
+      status?: string;
+      page?: number;
+      page_size?: number;
+    } = {}
+  ) => apiRequest<PaginatedResponse<AlertItem>>(`/alerts${buildQuery(params)}`),
+  raiseWorkOrderFromAlert: (alertId: number) =>
+    apiRequest<{ work_order_id: number; status: string; already_exists: boolean }>(
+      `/alerts/${alertId}/raise-work-order`,
+      { method: "POST" }
+    ),
+  dismissAlert: (alertId: number) =>
+    apiRequest<{ id: number; status: string }>(`/alerts/${alertId}/dismiss`, {
+      method: "POST",
+    }),
+
+  // Approver Workspace (Phase D)
+  approverQueues: (plantId?: number | null) =>
+    apiRequest<ApproverQueues>(`/approver/queues${buildQuery({ plant_id: plantId ?? undefined })}`),
+  approverApproveWorkOrder: (woId: number) =>
+    apiRequest<WorkOrderItem>(`/approver/work-orders/${woId}/approve`, { method: "POST" }),
+  approverDismissWorkOrder: (woId: number) =>
+    apiRequest<WorkOrderItem>(`/approver/work-orders/${woId}/dismiss`, { method: "POST" }),
+  approverQaCloseWorkOrder: (woId: number, notes?: string) =>
+    apiRequest<WorkOrderItem>(`/approver/work-orders/${woId}/qa-close`, {
+      method: "POST",
+      body: JSON.stringify({ notes: notes ?? null }),
+    }),
+  approverHoldWorkOrder: (woId: number, hold_reason: string) =>
+    apiRequest<WorkOrderItem>(`/approver/work-orders/${woId}/hold`, {
+      method: "POST",
+      body: JSON.stringify({ hold_reason }),
+    }),
+  approverHistory: (params: { page?: number; page_size?: number } = {}) =>
+    apiRequest<PaginatedResponse<WorkOrderItem>>(`/approver/history${buildQuery(params)}`),
+  approverAssets: (params: { page?: number; page_size?: number } = {}) =>
+    apiRequest<PaginatedResponse<PlantScopedAssetSummary>>(`/approver/assets${buildQuery(params)}`),
+  approverAssetDetail: (assetId: number) =>
+    apiRequest<AssetWorkingsPayload>(`/approver/assets/${assetId}`),
+
+  // Technician Workspace (Phase D)
+  technicianWorkspace: (plantId?: number | null) =>
+    apiRequest<TechnicianWorkspaceData>(
+      `/technician/workspace${buildQuery({ plant_id: plantId ?? undefined })}`
+    ),
+  technicianWorkOrderDetail: (woId: number) =>
+    apiRequest<TechnicianWorkOrderDetail>(`/technician/work-orders/${woId}`),
+  technicianStartWorkOrder: (woId: number) =>
+    apiRequest<WorkOrderItem>(`/technician/work-orders/${woId}/start`, { method: "POST" }),
+  technicianSubmitQa: (woId: number, repairNotes: string, files: File[]) => {
+    const fd = new FormData();
+    fd.append("repair_notes", repairNotes);
+    files.forEach((f) => fd.append("files", f));
+    return uploadWithProgress<WorkOrderItem>(`/technician/work-orders/${woId}/submit-qa`, fd);
+  },
+  technicianHistory: (params: { page?: number; page_size?: number } = {}) =>
+    apiRequest<PaginatedResponse<WorkOrderItem>>(`/technician/history${buildQuery(params)}`),
+  technicianAssets: (params: { page?: number; page_size?: number } = {}) =>
+    apiRequest<PaginatedResponse<PlantScopedAssetSummary>>(`/technician/assets${buildQuery(params)}`),
+  technicianAssetDetail: (assetId: number) =>
+    apiRequest<AssetWorkingsPayload>(`/technician/assets/${assetId}`),
+
+  // AI & 4-scope RAG (Phase E)
+  aiChat: (payload: {
+    question: string;
+    asset_id?: number | null;
+    type_part_id?: number | null;
+    asset_type_id?: number | null;
+    plant_id?: number | null;
+  }) =>
+    apiRequest<AiChatResponse>("/ai/chat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getPartDrawer: (assetId: number, componentId?: string | null) =>
+    apiRequest<PartDrawerContext>(
+      `/ai/part-drawer${buildQuery({ asset_id: assetId, component_id: componentId ?? undefined })}`
+    ),
 };

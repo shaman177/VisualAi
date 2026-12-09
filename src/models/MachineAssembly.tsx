@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { DIMS, EXPLODE_OFFSETS, SubAssemblyName } from "./dimensions";
+import type { DbPartSpec } from "./StepMachineAssembly";
 import {
   createHighlightMaterial,
   createMachineMaterials,
@@ -25,6 +26,7 @@ export type QualityPass =
   | "optimization";
 
 export interface MachineAssemblyProps {
+  parts?: DbPartSpec[];
   pass?: QualityPass;
   explode?: number; // 0..1
   selectedGroup?: SubAssemblyName | null;
@@ -58,6 +60,7 @@ const SUBASSEMBLY_PIVOTS: Record<SubAssemblyName, [number, number, number]> = {
 };
 
 export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
+  parts,
   pass = "optimization",
   explode = 0,
   selectedGroup = null,
@@ -68,6 +71,21 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
   onHoverGroup,
   onDrawCallCount,
 }) => {
+  const explodeOffsetsByPart = useMemo(() => {
+    const map: Record<SubAssemblyName, [number, number, number]> = { ...EXPLODE_OFFSETS };
+    if (parts) {
+      for (const p of parts) {
+        if (
+          p.component_id in map &&
+          Array.isArray(p.explode_vector) &&
+          p.explode_vector.length === 3
+        ) {
+          map[p.component_id as SubAssemblyName] = p.explode_vector;
+        }
+      }
+    }
+    return map;
+  }, [parts]);
   const { gl } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const groupRefs = useRef<Partial<Record<SubAssemblyName, THREE.Group | null>>>({});
@@ -88,18 +106,27 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
       emergency: createHighlightMaterial(materials.brushedStainless, "emergency"),
       workorder: createHighlightMaterial(materials.brushedStainless, "workorder"),
       inspection: createHighlightMaterial(materials.brushedStainless, "inspection"),
+      fault: createHighlightMaterial(materials.brushedStainless, "fault"),
     }),
     [materials]
   );
 
+  const faultMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+
   useEffect(() => {
+    faultMatRef.current = highlightMats.fault;
     return () => {
+      faultMatRef.current = null;
       materials.dispose();
       Object.values(highlightMats).forEach((m) => m.dispose());
     };
   }, [materials, highlightMats]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
+    if (faultMatRef.current) {
+      faultMatRef.current.emissiveIntensity =
+        0.45 + 0.45 * (0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 5.0));
+    }
     const names = Object.keys(SUBASSEMBLY_PIVOTS) as SubAssemblyName[];
     const alpha = 1 - Math.exp(-12 * Math.min(delta, 0.1));
     for (const name of names) {
@@ -158,7 +185,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="tubularFrame"
         position={SUBASSEMBLY_PIVOTS.tubularFrame}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.tubularFrame }}
+        userData={{ explodeOffset: explodeOffsetsByPart.tubularFrame }}
         visible={isVisible("tubularFrame")}
         onClick={handleGroupClick("tubularFrame")}
         onPointerOver={handleGroupOver("tubularFrame")}
@@ -173,7 +200,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="hopperAndTray"
         position={SUBASSEMBLY_PIVOTS.hopperAndTray}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.hopperAndTray }}
+        userData={{ explodeOffset: explodeOffsetsByPart.hopperAndTray }}
         visible={isVisible("hopperAndTray")}
         onClick={handleGroupClick("hopperAndTray")}
         onPointerOver={handleGroupOver("hopperAndTray")}
@@ -193,7 +220,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="leftPumpUnit"
         position={SUBASSEMBLY_PIVOTS.leftPumpUnit}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.leftPumpUnit }}
+        userData={{ explodeOffset: explodeOffsetsByPart.leftPumpUnit }}
         visible={isVisible("leftPumpUnit")}
         onClick={handleGroupClick("leftPumpUnit")}
         onPointerOver={handleGroupOver("leftPumpUnit")}
@@ -213,7 +240,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="rightPumpUnit"
         position={SUBASSEMBLY_PIVOTS.rightPumpUnit}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.rightPumpUnit }}
+        userData={{ explodeOffset: explodeOffsetsByPart.rightPumpUnit }}
         visible={isVisible("rightPumpUnit")}
         onClick={handleGroupClick("rightPumpUnit")}
         onPointerOver={handleGroupOver("rightPumpUnit")}
@@ -233,7 +260,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="sanitaryPiping"
         position={SUBASSEMBLY_PIVOTS.sanitaryPiping}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.sanitaryPiping }}
+        userData={{ explodeOffset: explodeOffsetsByPart.sanitaryPiping }}
         visible={isVisible("sanitaryPiping")}
         onClick={handleGroupClick("sanitaryPiping")}
         onPointerOver={handleGroupOver("sanitaryPiping")}
@@ -253,7 +280,7 @@ export const MachineAssembly: React.FC<MachineAssemblyProps> = ({
         }}
         name="controlSwitchBox"
         position={SUBASSEMBLY_PIVOTS.controlSwitchBox}
-        userData={{ explodeOffset: EXPLODE_OFFSETS.controlSwitchBox }}
+        userData={{ explodeOffset: explodeOffsetsByPart.controlSwitchBox }}
         visible={isVisible("controlSwitchBox")}
         onClick={handleGroupClick("controlSwitchBox")}
         onPointerOver={handleGroupOver("controlSwitchBox")}

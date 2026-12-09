@@ -33,6 +33,7 @@ export const AssetTypeDetailPage: React.FC = () => {
   const [isolatedId, setIsolatedId] = useState<string | null>(null);
 
   const [partLabelDraft, setPartLabelDraft] = useState("");
+  const [explodeDraft, setExplodeDraft] = useState<[string, string, string]>(["0", "0", "0"]);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
   const [editCode, setEditCode] = useState("");
@@ -76,6 +77,8 @@ export const AssetTypeDetailPage: React.FC = () => {
     setSelectedComponentId(componentId);
     const found = assetType?.parts.find((p) => p.component_id === componentId);
     setPartLabelDraft(found?.label ?? "");
+    const ev = found?.explode_vector ?? [0, 0, 0];
+    setExplodeDraft([String(ev[0] ?? 0), String(ev[1] ?? 0), String(ev[2] ?? 0)]);
   };
 
   const refreshType = async () => {
@@ -88,14 +91,21 @@ export const AssetTypeDetailPage: React.FC = () => {
   };
 
   const savePartLabelMut = useMutation({
-    mutationFn: ({ partId, label }: { partId: number; label: string }) =>
-      api.updateTypePartLabel(typeId, partId, label),
+    mutationFn: ({
+      partId,
+      label,
+      explode_vector,
+    }: {
+      partId: number;
+      label: string;
+      explode_vector: [number, number, number];
+    }) => api.updateTypePart(typeId, partId, { label, explode_vector }),
     onSuccess: async () => {
       await refreshType();
-      toast.success("Part label saved");
+      toast.success("Part settings saved");
     },
     onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Could not rename part.");
+      toast.error(err instanceof ApiError ? err.message : "Could not update part.");
     },
   });
 
@@ -259,6 +269,7 @@ export const AssetTypeDetailPage: React.FC = () => {
             <div className="split">
               <MachineViewer
                 modelKey={assetType.model_key}
+                parts={assetType.parts}
                 explode={explode}
                 onExplodeChange={setExplode}
                 hidden={hiddenMap}
@@ -372,36 +383,69 @@ export const AssetTypeDetailPage: React.FC = () => {
                     </div>
                   </div>
                   <form
-                    style={{ display: "flex", gap: "var(--s-2)", alignItems: "flex-end", maxWidth: 460 }}
+                    style={{ display: "grid", gap: "var(--s-3)", maxWidth: 640 }}
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!partLabelDraft.trim()) return;
+                      const vec: [number, number, number] = [
+                        Number(explodeDraft[0]) || 0,
+                        Number(explodeDraft[1]) || 0,
+                        Number(explodeDraft[2]) || 0,
+                      ];
                       savePartLabelMut.mutate({
                         partId: selectedPart.id,
                         label: partLabelDraft.trim(),
+                        explode_vector: vec,
                       });
                     }}
                   >
-                    <div className="field" style={{ flex: 1 }}>
-                      <label className="field__label" htmlFor="part-label-input">
-                        Part label
-                      </label>
-                      <input
-                        id="part-label-input"
-                        className="input"
-                        value={partLabelDraft}
-                        onChange={(e) => setPartLabelDraft(e.target.value)}
-                      />
+                    <div className="form form--two">
+                      <div className="field">
+                        <label className="field__label" htmlFor="part-label-input">
+                          Part label
+                        </label>
+                        <input
+                          id="part-label-input"
+                          className="input"
+                          value={partLabelDraft}
+                          onChange={(e) => setPartLabelDraft(e.target.value)}
+                        />
+                      </div>
+                      <div className="field">
+                        <label className="field__label">Explode vector (X, Y, Z)</label>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--s-2)" }}>
+                          {(["X", "Y", "Z"] as const).map((axis, idx) => (
+                            <input
+                              key={axis}
+                              type="number"
+                              step="0.01"
+                              className="input mono"
+                              aria-label={`Explode ${axis}`}
+                              value={explodeDraft[idx]}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setExplodeDraft((prev) => {
+                                  const next: [string, string, string] = [...prev];
+                                  next[idx] = val;
+                                  return next;
+                                });
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <button
-                      type="submit"
-                      className="btn btn--primary"
-                      disabled={savePartLabelMut.isPending}
-                      aria-busy={savePartLabelMut.isPending}
-                    >
-                      <Save />
-                      Save label
-                    </button>
+                    <div>
+                      <button
+                        type="submit"
+                        className="btn btn--primary"
+                        disabled={savePartLabelMut.isPending}
+                        aria-busy={savePartLabelMut.isPending}
+                      >
+                        <Save />
+                        Save part
+                      </button>
+                    </div>
                   </form>
                 </div>
 

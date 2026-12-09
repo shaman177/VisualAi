@@ -32,7 +32,28 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = _IS_VERCEL
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 720
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     AUTH_COOKIE_NAME: str = "cmms_session"
+    REFRESH_COOKIE_NAME: str = "cmms_refresh"
+    DEV_MODE: bool = True
+
+    # --- Cloud AI providers (optional; never sent to browser) ---
+    GEMINI_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
+    CEREBRAS_API_KEY: str = ""
+    OPENROUTER_API_KEY: str = ""
+    XAI_API_KEY: str = ""
+    MISTRAL_API_KEY: str = ""
+
+    # --- Local AI (Ollama) ---
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_CHAT_MODEL: str = "qwen2.5:7b"
+    OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
+
+    # --- AI router behavior ---
+    AI_COOLDOWN_SECONDS: int = 60
+    AI_REQUEST_TIMEOUT_SECONDS: int = 30
+    AI_PROVIDER_ORDER: str = "gemini,groq,cerebras,openrouter,ollama"
 
     @property
     def normalized_database_url(self) -> str:

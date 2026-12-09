@@ -64,6 +64,7 @@ export const MACHINES: Record<MachineId, MachineDefinition> = {
     subAssemblies: [
       { id: "mountingBase", label: "Mounting Base", explodeOffset: [0, -0.09, 0] },
       { id: "pumpCasing", label: "Pump Head & Casing", explodeOffset: [0.14, 0.02, 0] },
+      { id: "portPlugs", label: "Port Plugs & Fittings", explodeOffset: [0.24, 0.02, 0] },
       { id: "electricMotor", label: "Electric Motor", explodeOffset: [-0.14, 0.02, 0] },
     ],
     cameraPresets: {

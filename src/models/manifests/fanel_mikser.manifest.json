@@ -4,36 +4,44 @@
   "code": "FM-01",
   "category": "Sanitary Mixer",
   "description": "Stainless-steel conical hopper mixer with dual centrifugal pumps and sanitary piping.",
+  "source_type": "IMG2THREEJS",
+  "model_url": null,
   "parts": [
     {
       "component_id": "tubularFrame",
       "label": "Tubular Frame",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0, -0.35, 0]
     },
     {
       "component_id": "hopperAndTray",
       "label": "Hopper & Drip Tray",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0, 0.45, 0]
     },
     {
       "component_id": "leftPumpUnit",
       "label": "Left Pump Unit",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [-0.45, 0, 0]
     },
     {
       "component_id": "rightPumpUnit",
       "label": "Right Pump Unit",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0.45, 0, 0]
     },
     {
       "component_id": "sanitaryPiping",
       "label": "Sanitary Piping",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0, 0.12, 0.35]
     },
     {
       "component_id": "controlSwitchBox",
       "label": "Control Switch Box",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0.3, 0.25, 0.35]
     }
   ],
   "default_metrics": [

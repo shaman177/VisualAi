@@ -43,7 +43,8 @@ export const SignupPage: React.FC = () => {
 
   if (user) {
     if (user.must_change_password) return <Navigate to="/change-password" replace />;
-    if (user.role !== "admin") return <Navigate to="/pending" replace />;
+    if (user.role === "approver") return <Navigate to="/approver" replace />;
+    if (user.role === "technician") return <Navigate to="/technician" replace />;
     return <Navigate to="/" replace />;
   }
 

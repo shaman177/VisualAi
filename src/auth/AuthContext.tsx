@@ -41,10 +41,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [refetch]);
 
   const logout = useCallback(async () => {
+    await queryClient.cancelQueries();
     try {
       await api.logout();
     } finally {
-      queryClient.clear();
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       queryClient.setQueryData(["auth", "me"], null);
     }
   }, [queryClient]);

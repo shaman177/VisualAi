@@ -10,6 +10,8 @@ import { api } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import type { Rule, RuleResponse, TypePart } from "../api/types";
 import type { HighlightTone } from "../models/materials";
+import { AiAssistantDrawer } from "../components/AiAssistantDrawer";
+import { FaultInjectorBar } from "../components/FaultInjectorBar";
 import { MachineViewer } from "../components/MachineViewer";
 import { DocumentSection } from "../components/DocumentSection";
 import {
@@ -53,6 +55,12 @@ export const AssetDetailPage: React.FC = () => {
   const assetQuery = useQuery({
     queryKey: ["asset", assetId],
     queryFn: () => api.getAsset(assetId),
+    enabled: Number.isFinite(assetId),
+  });
+
+  const telemetryQuery = useQuery({
+    queryKey: ["telemetry", assetId],
+    queryFn: () => api.getAssetTelemetry(assetId, 30),
     enabled: Number.isFinite(assetId),
   });
 
@@ -262,15 +270,22 @@ export const AssetDetailPage: React.FC = () => {
 
         <Tabs.Content value="overview">
           <div className="section-stack">
+            <FaultInjectorBar
+              assetId={asset.id}
+              assetName={asset.name}
+              rules={asset.rules}
+            />
             <div className="split">
               <MachineViewer
                 modelKey={asset.model_key}
+                parts={asset.parts}
                 explode={explode}
                 onExplodeChange={setExplode}
                 hidden={hiddenMap}
                 isolated={isolatedId}
                 selected={selectedComponentId}
                 highlights={ruleHighlights}
+                faultParts={telemetryQuery.data?.fault_component_ids ?? []}
                 onSelect={setSelectedComponentId}
                 partLabels={partLabelsMap}
                 onResetView={() => {
@@ -450,6 +465,14 @@ export const AssetDetailPage: React.FC = () => {
                 />
               </div>
             )}
+
+            <AiAssistantDrawer
+              assetId={asset.id}
+              assetName={asset.name}
+              componentId={selectedPart?.component_id ?? null}
+              typePartId={selectedPart?.id ?? null}
+              partLabel={selectedPart?.label ?? null}
+            />
           </div>
         </Tabs.Content>
 

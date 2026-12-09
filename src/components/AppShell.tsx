@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { api } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
+import { useLiveEvents } from "../hooks/useLiveEvents";
 
 interface NavItem {
   to: string;
@@ -39,6 +40,18 @@ const ADMIN_ITEMS: NavItem[] = [
   { to: "/plan-and-users", label: "Team & plan", icon: <Users /> },
 ];
 
+const APPROVER_ITEMS: NavItem[] = [
+  { to: "/approver", label: "Approver queues", icon: <ShieldAlert />, end: true },
+  { to: "/approver/history", label: "History", icon: <Activity /> },
+  { to: "/approver/assets", label: "Machines (3D)", icon: <Cpu /> },
+];
+
+const TECHNICIAN_ITEMS: NavItem[] = [
+  { to: "/technician", label: "Work orders", icon: <Wrench />, end: true },
+  { to: "/technician/history", label: "All history", icon: <Activity /> },
+  { to: "/technician/assets", label: "Assets & workings", icon: <Cpu /> },
+];
+
 const SECTION_LABELS: Record<string, string> = {
   "/": "Command center",
   "/plan-and-users": "Team & plan",
@@ -47,25 +60,29 @@ const SECTION_LABELS: Record<string, string> = {
   "/assets": "Assets",
   "/rules": "Rules",
   "/activity": "Activity log",
+  "/approver": "Approver workspace",
+  "/technician": "Technician workspace",
 };
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  useLiveEvents();
   const [quickQuery, setQuickQuery] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
 
   const trimmed = quickQuery.trim();
+  const isAdmin = user?.role === "admin";
   const { data: assetsSearch } = useQuery({
     queryKey: ["quick-find", "assets", trimmed],
     queryFn: () => api.listAssets({ q: trimmed, page_size: 5 }),
-    enabled: trimmed.length >= 1,
+    enabled: isAdmin && trimmed.length >= 1,
   });
   const { data: typesSearch } = useQuery({
     queryKey: ["quick-find", "types", trimmed],
     queryFn: () => api.listAssetTypes({ q: trimmed, page_size: 4 }),
-    enabled: trimmed.length >= 1,
+    enabled: isAdmin && trimmed.length >= 1,
   });
 
   const topBreadcrumb = useMemo(() => {
@@ -77,7 +94,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const handleSignOut = async () => {
     await logout();
-    navigate("/login", { replace: true });
+    window.location.assign("/login");
   };
 
   return (
@@ -88,36 +105,76 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <span>PlantGuard CMMS</span>
         </div>
 
-        <nav aria-label="Operations" className="sidebar__group">
-          <div className="sidebar__group-label">Operations</div>
-          {OPERATIONS_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className="nav-item"
-              aria-label={item.label}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+        {user?.role === "admin" && (
+          <>
+            <nav aria-label="Operations" className="sidebar__group">
+              <div className="sidebar__group-label">Operations</div>
+              {OPERATIONS_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className="nav-item"
+                  aria-label={item.label}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
 
-        <nav aria-label="Library & admin" className="sidebar__group">
-          <div className="sidebar__group-label">Library &amp; admin</div>
-          {ADMIN_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className="nav-item"
-              aria-label={item.label}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+            <nav aria-label="Library & admin" className="sidebar__group">
+              <div className="sidebar__group-label">Library &amp; admin</div>
+              {ADMIN_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className="nav-item"
+                  aria-label={item.label}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+          </>
+        )}
+
+        {user?.role === "approver" && (
+          <nav aria-label="Approver workspace" className="sidebar__group">
+            <div className="sidebar__group-label">Approver</div>
+            {APPROVER_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="nav-item"
+                aria-label={item.label}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
+
+        {user?.role === "technician" && (
+          <nav aria-label="Technician workspace" className="sidebar__group">
+            <div className="sidebar__group-label">Technician</div>
+            {TECHNICIAN_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="nav-item"
+                aria-label={item.label}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
 
         <div className="sidebar__foot">
           <span className="muted" style={{ fontSize: "var(--text-xs)", color: "#8fa1b3" }}>
@@ -134,88 +191,90 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <span style={{ color: "var(--ink)", fontWeight: 500 }}>{topBreadcrumb}</span>
           </div>
 
-          <Popover.Root open={quickOpen && trimmed.length > 0} onOpenChange={setQuickOpen}>
-            <Popover.Anchor asChild>
-              <div className="topbar__quick">
-                <Search
-                  size={15}
-                  style={{
-                    position: "absolute",
-                    left: 10,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    color: "var(--steel-500)",
-                    pointerEvents: "none",
-                  }}
-                />
-                <input
-                  type="search"
-                  className="input"
-                  style={{ paddingLeft: 32 }}
-                  placeholder="Quick find asset or type..."
-                  aria-label="Quick find asset or type"
-                  value={quickQuery}
-                  onFocus={() => setQuickOpen(true)}
-                  onChange={(e) => {
-                    setQuickQuery(e.target.value);
-                    setQuickOpen(true);
-                  }}
-                />
-              </div>
-            </Popover.Anchor>
-            <Popover.Portal>
-              <Popover.Content
-                className="popover"
-                align="start"
-                sideOffset={6}
-                onOpenAutoFocus={(e) => e.preventDefault()}
-                style={{ width: 340, zIndex: 40 }}
-              >
-                {(!assetsSearch?.items.length && !typesSearch?.items.length) ? (
-                  <div style={{ padding: "var(--s-3)", color: "var(--steel-500)", fontSize: "var(--text-sm)" }}>
-                    No assets or asset types match &ldquo;{trimmed}&rdquo;.
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gap: 2 }}>
-                    {assetsSearch?.items.map((a) => (
-                      <button
-                        key={`a-${a.id}`}
-                        type="button"
-                        className="menu-item"
-                        style={{ width: "100%", border: 0, background: "transparent", textAlign: "left" }}
-                        onClick={() => {
-                          setQuickOpen(false);
-                          setQuickQuery("");
-                          navigate(`/assets/${a.id}`);
-                        }}
-                      >
-                        <Cpu size={15} />
-                        <span style={{ flex: 1 }}>{a.name}</span>
-                        <span className="id-chip">{a.tag}</span>
-                      </button>
-                    ))}
-                    {typesSearch?.items.map((t) => (
-                      <button
-                        key={`t-${t.id}`}
-                        type="button"
-                        className="menu-item"
-                        style={{ width: "100%", border: 0, background: "transparent", textAlign: "left" }}
-                        onClick={() => {
-                          setQuickOpen(false);
-                          setQuickQuery("");
-                          navigate(`/asset-types/${t.id}`);
-                        }}
-                      >
-                        <Box size={15} />
-                        <span style={{ flex: 1 }}>{t.name}</span>
-                        <span className="id-chip">{t.code}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+          {isAdmin && (
+            <Popover.Root open={quickOpen && trimmed.length > 0} onOpenChange={setQuickOpen}>
+              <Popover.Anchor asChild>
+                <div className="topbar__quick">
+                  <Search
+                    size={15}
+                    style={{
+                      position: "absolute",
+                      left: 10,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      color: "var(--steel-500)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <input
+                    type="search"
+                    className="input"
+                    style={{ paddingLeft: 32 }}
+                    placeholder="Quick find asset or type..."
+                    aria-label="Quick find asset or type"
+                    value={quickQuery}
+                    onFocus={() => setQuickOpen(true)}
+                    onChange={(e) => {
+                      setQuickQuery(e.target.value);
+                      setQuickOpen(true);
+                    }}
+                  />
+                </div>
+              </Popover.Anchor>
+              <Popover.Portal>
+                <Popover.Content
+                  className="popover"
+                  align="start"
+                  sideOffset={6}
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                  style={{ width: 340, zIndex: 40 }}
+                >
+                  {(!assetsSearch?.items.length && !typesSearch?.items.length) ? (
+                    <div style={{ padding: "var(--s-3)", color: "var(--steel-500)", fontSize: "var(--text-sm)" }}>
+                      No assets or asset types match &ldquo;{trimmed}&rdquo;.
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: 2 }}>
+                      {assetsSearch?.items.map((a) => (
+                        <button
+                          key={`a-${a.id}`}
+                          type="button"
+                          className="menu-item"
+                          style={{ width: "100%", border: 0, background: "transparent", textAlign: "left" }}
+                          onClick={() => {
+                            setQuickOpen(false);
+                            setQuickQuery("");
+                            navigate(`/assets/${a.id}`);
+                          }}
+                        >
+                          <Cpu size={15} />
+                          <span style={{ flex: 1 }}>{a.name}</span>
+                          <span className="id-chip">{a.tag}</span>
+                        </button>
+                      ))}
+                      {typesSearch?.items.map((t) => (
+                        <button
+                          key={`t-${t.id}`}
+                          type="button"
+                          className="menu-item"
+                          style={{ width: "100%", border: 0, background: "transparent", textAlign: "left" }}
+                          onClick={() => {
+                            setQuickOpen(false);
+                            setQuickQuery("");
+                            navigate(`/asset-types/${t.id}`);
+                          }}
+                        >
+                          <Box size={15} />
+                          <span style={{ flex: 1 }}>{t.name}</span>
+                          <span className="id-chip">{t.code}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          )}
 
           <div className="topbar__spacer" />
 

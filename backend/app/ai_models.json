@@ -1,0 +1,73 @@
+{
+  "providers": {
+    "gemini": {
+      "display_name": "Gemini",
+      "badge": "Gemini 3.8 Flash",
+      "chat_model": "gemini/gemini-3.8-flash",
+      "vision_model": "gemini/gemini-3.8-flash",
+      "supports_vision": true,
+      "api_key_env": "GEMINI_API_KEY",
+      "free_tier_note": "Google AI Studio free tier (rate-limited RPM/RPD)"
+    },
+    "groq": {
+      "display_name": "Groq",
+      "badge": "Groq Llama",
+      "chat_model": "groq/llama-3.3-70b-versatile",
+      "vision_model": "groq/meta-llama/llama-4-scout-17b-16e-instruct",
+      "supports_vision": true,
+      "api_key_env": "GROQ_API_KEY",
+      "free_tier_note": "Groq free tier (~30 RPM depending on model)"
+    },
+    "cerebras": {
+      "display_name": "Cerebras",
+      "badge": "Cerebras Qwen",
+      "chat_model": "cerebras/qwen-3.8-27b",
+      "vision_model": null,
+      "supports_vision": false,
+      "api_key_env": "CEREBRAS_API_KEY",
+      "free_tier_note": "Cerebras Shared Inference free tier (text-only)"
+    },
+    "openrouter": {
+      "display_name": "OpenRouter",
+      "badge": "OpenRouter Free",
+      "chat_model": "openrouter/openrouter/free",
+      "vision_model": "openrouter/openrouter/free",
+      "supports_vision": true,
+      "api_key_env": "OPENROUTER_API_KEY",
+      "free_tier_note": "OpenRouter free router (~20 RPM cap)"
+    },
+    "xai": {
+      "display_name": "xAI",
+      "badge": "xAI Grok",
+      "chat_model": "xai/grok-3-mini",
+      "vision_model": null,
+      "supports_vision": false,
+      "api_key_env": "XAI_API_KEY",
+      "free_tier_note": "Optional extra provider when XAI_API_KEY is configured"
+    },
+    "mistral": {
+      "display_name": "Mistral",
+      "badge": "Mistral",
+      "chat_model": "mistral/mistral-small-latest",
+      "vision_model": null,
+      "supports_vision": false,
+      "api_key_env": "MISTRAL_API_KEY",
+      "free_tier_note": "Optional extra provider when MISTRAL_API_KEY is configured"
+    },
+    "ollama": {
+      "display_name": "Local Ollama",
+      "badge": "Local Ollama",
+      "chat_model": "ollama_chat/qwen2.5:7b",
+      "vision_model": null,
+      "supports_vision": false,
+      "api_key_env": null,
+      "free_tier_note": "Offline zero-quota local execution"
+    }
+  },
+  "embedding": {
+    "provider": "ollama",
+    "model_env": "OLLAMA_EMBED_MODEL",
+    "default_model": "nomic-embed-text",
+    "dimension": 768
+  }
+}

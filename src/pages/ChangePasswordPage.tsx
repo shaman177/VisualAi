@@ -41,7 +41,18 @@ export const ChangePasswordPage: React.FC = () => {
   if (isLoading) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.must_change_password) {
-    return <Navigate to={user.role === "admin" ? "/" : "/pending"} replace />;
+    return (
+      <Navigate
+        to={
+          user.role === "approver"
+            ? "/approver"
+            : user.role === "technician"
+              ? "/technician"
+              : "/"
+        }
+        replace
+      />
+    );
   }
 
   const onSubmit = async (values: ChangeForm) => {
@@ -53,7 +64,14 @@ export const ChangePasswordPage: React.FC = () => {
       });
       setUser(updated);
       toast.success("Password updated");
-      navigate(updated.role === "admin" ? "/" : "/pending", { replace: true });
+      navigate(
+        updated.role === "approver"
+          ? "/approver"
+          : updated.role === "technician"
+            ? "/technician"
+            : "/",
+        { replace: true }
+      );
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.message);

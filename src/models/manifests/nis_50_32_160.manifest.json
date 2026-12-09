@@ -4,26 +4,32 @@
   "code": "NIS-50-32-160",
   "category": "End-Suction Centrifugal Pump",
   "description": "End-suction centrifugal pump with lantern adapter bracket and 0.55 kW motor.",
+  "source_type": "CAD_STEP",
+  "model_url": "/models/nis-f-50-32-160.glb",
   "parts": [
     {
       "component_id": "baseFrame",
       "label": "Mounting Base Frame",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0, -0.13, 0]
     },
     {
       "component_id": "adapterBracket",
       "label": "Lantern Adapter Bracket",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0.02, 0.05, 0]
     },
     {
       "component_id": "pumpVolute",
       "label": "Pump Volute Casing",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [0.18, 0.03, 0]
     },
     {
       "component_id": "electricMotor",
       "label": "Electric Motor",
-      "parent_component_id": null
+      "parent_component_id": null,
+      "explode_vector": [-0.18, 0.03, 0]
     }
   ],
   "default_metrics": [

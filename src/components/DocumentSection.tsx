@@ -15,8 +15,15 @@ const KIND_LABELS: Record<DocumentKind, string> = {
   other: "Other",
 };
 
-const ACCEPTED_EXT = [".pdf", ".docx", ".png", ".jpg", ".jpeg"];
+const ACCEPTED_EXT = [".pdf", ".docx", ".txt", ".md", ".png", ".jpg", ".jpeg"];
 const MAX_BYTES = 25 * 1024 * 1024;
+
+const STATUS_TONE: Record<string, "success" | "workorder" | "inspection" | "emergency" | "neutral"> = {
+  ready: "success",
+  processing: "workorder",
+  pending: "inspection",
+  failed: "emergency",
+};
 
 export const DocumentSection: React.FC<{
   assetTypeId?: number;
@@ -65,7 +72,7 @@ export const DocumentSection: React.FC<{
     }
     const lower = f.name.toLowerCase();
     if (!ACCEPTED_EXT.some((ext) => lower.endsWith(ext))) {
-      setFormError("Only PDF, DOCX, PNG, and JPG files are accepted.");
+      setFormError("Only PDF, DOCX, TXT, MD, PNG, and JPG files are accepted.");
       return;
     }
     if (f.size > MAX_BYTES) {
@@ -223,11 +230,11 @@ export const DocumentSection: React.FC<{
                   ? `${selectedFile.name} (${formatBytes(selectedFile.size)})`
                   : "Drop a file here, or click to browse"}
               </div>
-              <div className="table__secondary">PDF, DOCX, PNG, or JPG up to 25 MB</div>
+              <div className="table__secondary">PDF, DOCX, TXT, MD, PNG, or JPG up to 25 MB</div>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.docx,.png,.jpg,.jpeg"
+                accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
                 className="visually-hidden"
                 onChange={(e) => validateAndPickFile(e.target.files?.[0] ?? null)}
               />
@@ -302,6 +309,7 @@ export const DocumentSection: React.FC<{
                 <tr>
                   <th>Document</th>
                   <th>Kind</th>
+                  <th>Index status</th>
                   <th>Size</th>
                   <th>Uploaded</th>
                   <th className="table__actions">Actions</th>
@@ -311,12 +319,24 @@ export const DocumentSection: React.FC<{
                 {visibleDocs.map((doc) => (
                   <tr key={doc.id}>
                     <td>
-                      <div className="table__primary">{doc.title}</div>
-                      <div className="table__secondary">{doc.file_name}</div>
+                      <div className="table__primary">
+                        {doc.title}{" "}
+                        {doc.provenance === "synthetic" && (
+                          <Badge tone="neutral">Synthetic</Badge>
+                        )}
+                      </div>
+                      <div className="table__secondary">
+                        {doc.file_name} {doc.revision ? `· v${doc.revision}` : ""}
+                      </div>
                     </td>
                     <td>
                       <Badge tone="neutral">
                         {KIND_LABELS[doc.kind as DocumentKind] ?? doc.kind}
+                      </Badge>
+                    </td>
+                    <td>
+                      <Badge tone={STATUS_TONE[doc.status ?? "ready"] ?? "neutral"}>
+                        {doc.status ?? "ready"}
                       </Badge>
                     </td>
                     <td className="tabular">{formatBytes(doc.size_bytes)}</td>

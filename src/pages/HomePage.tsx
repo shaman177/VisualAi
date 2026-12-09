@@ -25,6 +25,7 @@ import type {
 } from "../api/types";
 import type { HighlightTone } from "../models/materials";
 import { useAuth } from "../auth/AuthContext";
+import { FaultInjectorBar } from "../components/FaultInjectorBar";
 import { MachineViewer } from "../components/MachineViewer";
 import { DocumentSection } from "../components/DocumentSection";
 import {
@@ -77,6 +78,9 @@ export const HomePage: React.FC = () => {
   const [addPlantOpen, setAddPlantOpen] = useState(false);
   const [plantDocsOpenId, setPlantDocsOpenId] = useState<number | null>(null);
   const [machineDocsOpenId, setMachineDocsOpenId] = useState<number | null>(null);
+  const [uploadDocOpen, setUploadDocOpen] = useState(false);
+  const [uploadScope, setUploadScope] = useState<"asset" | "part" | "asset_type" | "plant">("asset");
+  const [uploadPartId, setUploadPartId] = useState<string>("");
 
   const ccQuery = useQuery({
     queryKey: ["command-center", selectedPlantId, tierFilter],
@@ -100,6 +104,12 @@ export const HomePage: React.FC = () => {
   const activeAssetDetailQuery = useQuery({
     queryKey: ["asset", activeMachine?.id],
     queryFn: () => api.getAsset(activeMachine!.id),
+    enabled: activeMachine !== null,
+  });
+
+  const activeTelemetryQuery = useQuery({
+    queryKey: ["telemetry", activeMachine?.id],
+    queryFn: () => api.getAssetTelemetry(activeMachine!.id, 20),
     enabled: activeMachine !== null,
   });
 
@@ -266,6 +276,14 @@ export const HomePage: React.FC = () => {
               <Plus />
               Add rule
             </Link>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setUploadDocOpen(true)}
+            >
+              <Upload />
+              Upload doc
+            </button>
           </>
         }
       />
@@ -598,12 +616,21 @@ export const HomePage: React.FC = () => {
                     </div>
 
                     <div style={{ padding: "var(--s-3)" }}>
+                      <div style={{ marginBottom: "var(--s-2)" }}>
+                        <FaultInjectorBar
+                          assetId={activeAsset.id}
+                          assetName={activeAsset.name}
+                          rules={activeAsset.rules}
+                        />
+                      </div>
                       <MachineViewer
                         modelKey={activeAsset.model_key}
+                        parts={activeAsset.parts}
                         explode={explode}
                         onExplodeChange={setExplode}
                         selected={selectedComponentId}
                         highlights={ruleHighlights}
+                        faultParts={activeTelemetryQuery.data?.fault_component_ids ?? []}
                         onSelect={setSelectedComponentId}
                         partLabels={partLabelsMap}
                         height={460}
@@ -1037,6 +1064,123 @@ export const HomePage: React.FC = () => {
                     readOnly
                   />
                 </div>
+              )}
+            </div>
+            <div className="dialog__foot">
+              <Dialog.Close asChild>
+                <button type="button" className="btn btn--secondary">
+                  Close
+                </button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* 4-Scope Quick Document Uploader Dialog */}
+      <Dialog.Root open={uploadDocOpen} onOpenChange={setUploadDocOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="overlay" />
+          <Dialog.Content className="dialog dialog--wide">
+            <div className="dialog__head">
+              <Dialog.Title asChild>
+                <h2>Upload document across 4 scopes</h2>
+              </Dialog.Title>
+            </div>
+            <div className="dialog__body section-stack">
+              <div className="pill-bar" role="group" aria-label="Document scope">
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={uploadScope === "asset"}
+                  onClick={() => setUploadScope("asset")}
+                >
+                  Machine instance
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={uploadScope === "part"}
+                  onClick={() => setUploadScope("part")}
+                >
+                  3D Sub-component
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={uploadScope === "asset_type"}
+                  onClick={() => setUploadScope("asset_type")}
+                >
+                  Asset type
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={uploadScope === "plant"}
+                  onClick={() => setUploadScope("plant")}
+                >
+                  Plant
+                </button>
+              </div>
+
+              {uploadScope === "asset" && activeAsset && (
+                <DocumentSection
+                  assetId={activeAsset.id}
+                  sectionTitle={`Machine: ${activeAsset.name} (${activeAsset.tag})`}
+                  documents={activeAsset.machine_documents}
+                  onChanged={refreshAll}
+                />
+              )}
+              {uploadScope === "part" && activeAsset && (
+                <div className="section-stack">
+                  <div className="field">
+                    <label className="field__label" htmlFor="quick-doc-part">
+                      3D Sub-component
+                    </label>
+                    <select
+                      id="quick-doc-part"
+                      className="select"
+                      value={uploadPartId || String(activeAsset.parts[0]?.id ?? "")}
+                      onChange={(e) => setUploadPartId(e.target.value)}
+                    >
+                      {activeAsset.parts.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label} ({p.component_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {(() => {
+                    const pid = Number(uploadPartId || activeAsset.parts[0]?.id);
+                    const partObj = activeAsset.parts.find((p) => p.id === pid);
+                    return partObj ? (
+                      <DocumentSection
+                        assetTypeId={activeAsset.asset_type_id}
+                        typePartId={partObj.id}
+                        sectionTitle={`Part: ${partObj.label}`}
+                        documents={activeAsset.documents.filter((d) => d.type_part_id === partObj.id)}
+                        onChanged={refreshAll}
+                      />
+                    ) : null;
+                  })()}
+                </div>
+              )}
+              {uploadScope === "asset_type" && activeAsset && (
+                <DocumentSection
+                  assetTypeId={activeAsset.asset_type_id}
+                  typePartId={null}
+                  sectionTitle={`Asset type: ${activeAsset.asset_type_name}`}
+                  documents={activeAsset.documents.filter((d) => d.type_part_id === null)}
+                  onChanged={refreshAll}
+                />
+              )}
+              {uploadScope === "plant" && (selectedPlant ?? plants[0]) && (
+                <DocumentSection
+                  plantId={(selectedPlant ?? plants[0]).id}
+                  sectionTitle={`Plant: ${(selectedPlant ?? plants[0]).name}`}
+                  documents={activeAsset?.plant_documents ?? []}
+                  onChanged={refreshAll}
+                />
               )}
             </div>
             <div className="dialog__foot">

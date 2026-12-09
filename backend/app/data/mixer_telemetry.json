@@ -1,0 +1,7 @@
+[
+  {"pump_temperature": 46.5, "vibration": 1.9, "discharge_pressure": 5.2, "motor_current": 8.4, "flow_rate": 240.0, "hopper_level": 78.0},
+  {"pump_temperature": 47.8, "vibration": 2.1, "discharge_pressure": 5.1, "motor_current": 8.6, "flow_rate": 238.0, "hopper_level": 75.5},
+  {"pump_temperature": 49.0, "vibration": 2.2, "discharge_pressure": 5.0, "motor_current": 8.9, "flow_rate": 236.0, "hopper_level": 72.0},
+  {"pump_temperature": 50.2, "vibration": 2.4, "discharge_pressure": 4.9, "motor_current": 9.1, "flow_rate": 235.0, "hopper_level": 68.5},
+  {"pump_temperature": 48.9, "vibration": 2.2, "discharge_pressure": 5.1, "motor_current": 8.7, "flow_rate": 239.0, "hopper_level": 70.0}
+]

@@ -15,6 +15,7 @@ class UserOut(BaseModel):
 
     id: int
     org_id: int
+    plant_id: int | None = None
     email: str
     full_name: str
     role: str
@@ -56,6 +57,7 @@ class UserCreateRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=160)
     email: EmailStr
     role: UserRole
+    plant_id: int | None = None
     temporary_password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
@@ -67,6 +69,11 @@ class UserCreateResponse(BaseModel):
 class UserUpdateRequest(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=160)
     role: UserRole | None = None
+    plant_id: int | None = None
+
+
+class DevSwitchRequest(BaseModel):
+    user_id: int
 
 
 class ResetPasswordResponse(BaseModel):
@@ -138,6 +145,7 @@ class TypePartIn(BaseModel):
     component_id: str = Field(min_length=1, max_length=120)
     label: str = Field(min_length=1, max_length=160)
     parent_component_id: str | None = Field(default=None, max_length=120)
+    explode_vector: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0], min_length=3, max_length=3)
 
 
 class TypePartOut(BaseModel):
@@ -148,10 +156,12 @@ class TypePartOut(BaseModel):
     component_id: str
     label: str
     parent_component_id: str | None
+    explode_vector: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
 
 
 class TypePartUpdate(BaseModel):
-    label: str = Field(min_length=1, max_length=160)
+    label: str | None = Field(default=None, min_length=1, max_length=160)
+    explode_vector: list[float] | None = Field(default=None, min_length=3, max_length=3)
 
 
 class TypeMetricIn(BaseModel):
@@ -190,6 +200,10 @@ class DocumentOut(BaseModel):
     kind: str
     file_name: str
     size_bytes: int
+    status: str = "ready"
+    revision: str = "1.0"
+    approval_status: str = "approved"
+    provenance: str = "real_public"
     uploaded_by: int | None
     uploaded_by_name: str | None = None
     uploaded_at: datetime
@@ -220,6 +234,8 @@ class AssetTypeOut(BaseModel):
     category: str
     description: str | None
     model_key: str
+    source_type: str = "CAD_STEP"
+    model_url: str | None = None
     is_active: bool
     parts_count: int
     assets_count: int
@@ -350,6 +366,7 @@ class PlantDetailOut(PlantOut):
 class AuditLogOut(BaseModel):
     id: int
     org_id: int
+    plant_id: int | None = None
     user_id: int | None
     user_name: str | None
     user_email: str | None
@@ -357,4 +374,5 @@ class AuditLogOut(BaseModel):
     entity: str
     entity_id: int | None
     summary: str
+    details_json: dict | None = None
     created_at: datetime

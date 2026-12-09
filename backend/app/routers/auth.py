@@ -6,9 +6,10 @@ from app.audit import write_audit
 from app.config import get_settings
 from app.database import get_db
 from app.errors import ApiException
-from app.models import Organization, Plan, User, utcnow
+from app.models import Organization, User, utcnow
 from app.schemas import (
     ChangePasswordRequest,
+    DevSwitchRequest,
     LoginRequest,
     SignupRequest,
     SignupResponse,
@@ -20,10 +21,13 @@ from app.security import (
     clear_auth_cookie,
     clear_failed_logins,
     create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
     get_current_user,
     hash_password,
     record_failed_login,
     set_auth_cookie,
+    set_refresh_cookie,
     verify_password,
 )
 from app.seed import seed_database
@@ -99,7 +103,9 @@ def signup(
         db.commit()
         db.refresh(user)
         token = create_access_token(user.id, user.role)
+        refresh = create_refresh_token(user.id, user.role)
         set_auth_cookie(response, token)
+        set_refresh_cookie(response, refresh)
         return SignupResponse(user=UserOut.model_validate(user), pending_approval=False)
 
     if not settings.ALLOW_PUBLIC_SIGNUP:
@@ -167,7 +173,53 @@ def login(
     db.refresh(user)
 
     token = create_access_token(user.id, user.role)
+    refresh = create_refresh_token(user.id, user.role)
     set_auth_cookie(response, token)
+    set_refresh_cookie(response, refresh)
+    return UserOut.model_validate(user)
+
+
+@router.post("/refresh", response_model=UserOut)
+def refresh_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> UserOut:
+    settings = get_settings()
+    token = request.cookies.get(settings.REFRESH_COOKIE_NAME)
+    if not token:
+        raise ApiException(
+            status_code=401,
+            code="unauthorized",
+            message="No refresh token provided.",
+        )
+    user_id = decode_refresh_token(token)
+    user = db.scalar(select(User).where(User.id == user_id))
+    if user is None or not user.is_active:
+        raise ApiException(
+            status_code=401,
+            code="unauthorized",
+            message="Your session is no longer valid.",
+        )
+    set_auth_cookie(response, create_access_token(user.id, user.role))
+    set_refresh_cookie(response, create_refresh_token(user.id, user.role))
+    return UserOut.model_validate(user)
+
+
+@router.post("/dev-switch", response_model=UserOut)
+def dev_switch_user(
+    body: DevSwitchRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> UserOut:
+    settings = get_settings()
+    if not settings.DEV_MODE:
+        raise ApiException(status_code=403, code="forbidden", message="Dev switcher is disabled.")
+    user = db.scalar(select(User).where(User.id == body.user_id, User.is_active.is_(True)))
+    if user is None:
+        raise ApiException(status_code=404, code="not_found", message="Active user not found.")
+    set_auth_cookie(response, create_access_token(user.id, user.role))
+    set_refresh_cookie(response, create_refresh_token(user.id, user.role))
     return UserOut.model_validate(user)
 
 

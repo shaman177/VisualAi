@@ -5,18 +5,23 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { RotateCcw } from "lucide-react";
 import { MachineAssembly } from "../models/MachineAssembly";
-import { StepMachineAssembly } from "../models/StepMachineAssembly";
+import { DbPartSpec, StepMachineAssembly } from "../models/StepMachineAssembly";
 import { SubAssemblyName } from "../models/dimensions";
 import { CameraPreset, MachineId, MACHINES } from "../models/machines";
 import type { HighlightTone } from "../models/materials";
 
 export interface MachineViewerProps {
   modelKey: string;
+  parts?: DbPartSpec[];
+  modelUrl?: string | null;
   explode?: number;
   hidden?: Record<string, boolean>;
   isolated?: string | null;
   selected?: string | null;
   highlights?: Record<string, HighlightTone>;
+  faultParts?: string[];
+  visualMode?: "config" | "fault";
+  onVisualModeChange?: (mode: "config" | "fault") => void;
   onSelect?: (componentId: string | null) => void;
   onExplodeChange?: (value: number) => void;
   onResetView?: () => void;
@@ -85,11 +90,16 @@ const CameraRig: React.FC<{
 
 export const MachineViewer: React.FC<MachineViewerProps> = ({
   modelKey,
+  parts,
+  modelUrl,
   explode: controlledExplode,
   hidden,
   isolated = null,
   selected = null,
   highlights,
+  faultParts,
+  visualMode: controlledMode,
+  onVisualModeChange,
   onSelect,
   onExplodeChange,
   onResetView,
@@ -105,6 +115,12 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
 
   const [internalExplode, setInternalExplode] = useState(0);
   const explode = controlledExplode ?? internalExplode;
+  const [internalMode, setInternalMode] = useState<"config" | "fault">("config");
+  const mode = controlledMode ?? internalMode;
+  const setMode = (next: "config" | "fault") => {
+    if (onVisualModeChange) onVisualModeChange(next);
+    else setInternalMode(next);
+  };
   const [hovered, setHovered] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState(0);
   const [readyMachineId, setReadyMachineId] = useState<MachineId | null>(null);
@@ -113,12 +129,18 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
   const mergedHighlights = useMemo<Record<string, HighlightTone>>(() => {
-    const next: Record<string, HighlightTone> = { ...(highlights ?? {}) };
+    const next: Record<string, HighlightTone> =
+      mode === "fault" ? {} : { ...(highlights ?? {}) };
+    if (mode === "fault" && faultParts) {
+      for (const pId of faultParts) {
+        next[pId] = "fault";
+      }
+    }
     if (hovered && hovered !== selected && !next[hovered]) {
       next[hovered] = "hover";
     }
     return next;
-  }, [highlights, hovered, selected]);
+  }, [highlights, faultParts, mode, hovered, selected]);
 
   const handleExplode = (val: number) => {
     if (onExplodeChange) {
@@ -141,6 +163,7 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
 
   const selectedLabel = selected
     ? partLabels?.[selected] ??
+      parts?.find((p) => p.component_id === selected)?.label ??
       machine.subAssemblies.find((s) => s.id === selected)?.label ??
       selected
     : null;
@@ -238,6 +261,7 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
         <Bounds fit={false} observe={false} margin={1.2}>
           {machine.kind === "procedural" ? (
             <MachineAssembly
+              parts={parts}
               pass="optimization"
               explode={explode}
               selectedGroup={selected as SubAssemblyName | null}
@@ -254,6 +278,8 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
               <StepMachineAssembly
                 key={machine.id}
                 machine={machine}
+                parts={parts}
+                modelUrl={modelUrl}
                 pass="optimization"
                 explode={explode}
                 selectedGroup={selected}
@@ -296,6 +322,27 @@ export const MachineViewer: React.FC<MachineViewerProps> = ({
 
       {showControls && (
         <div className="viewer__controls">
+          <div style={{ display: "inline-flex", gap: 4, marginRight: 6 }} role="group" aria-label="3D highlight mode">
+            <button
+              type="button"
+              className={`pill ${mode === "config" ? "" : ""}`}
+              aria-pressed={mode === "config"}
+              style={{ height: 26, padding: "0 10px", fontSize: "var(--text-xs)" }}
+              onClick={() => setMode("config")}
+            >
+              Config
+            </button>
+            <button
+              type="button"
+              className="pill"
+              data-tone="emergency"
+              aria-pressed={mode === "fault"}
+              style={{ height: 26, padding: "0 10px", fontSize: "var(--text-xs)" }}
+              onClick={() => setMode("fault")}
+            >
+              Live Fault{faultParts && faultParts.length > 0 ? ` (${faultParts.length})` : ""}
+            </button>
+          </div>
           <label className="viewer__explode-label" htmlFor={`explode-${machineId}`}>
             Explode
           </label>

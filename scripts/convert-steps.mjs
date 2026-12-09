@@ -107,18 +107,19 @@ async function convertChlf(occt) {
     }
     const geo = mergeMeshList(res.meshes, meshIndices, xform);
     const mesh = new THREE.Mesh(geo);
-    mesh.name = `${groupName}__${materialKey}`;
+    mesh.name = groupName;
     mesh.userData = { materialKey };
     grp.add(mesh);
   };
 
   // Sub-assemblies from STEP hierarchy:
   // 0: CHLFT_pod_CHLF(T)12-20 (Mounting Base)
-  // 1..4: CHFLT_prot_CHLF(T)12-20 (4 = casing, 1..3 = plugs)
+  // 4: CHFLT_prot_CHLF(T)12-20 casing (Pump Head & Casing)
+  // 1..3: CHFLT_prot_CHLF(T)12-20 port plugs (Port Plugs & Fittings)
   // 5: ED_B14_CHLFT_YE2-80M2-2 (1.1) (Electric Motor)
   addPart("mountingBase", "brushedStainless", [0]);
   addPart("pumpCasing", "polishedStainless", [4]);
-  addPart("pumpCasing", "chromeAccent", [1, 2, 3]);
+  addPart("portPlugs", "chromeAccent", [1, 2, 3]);
   addPart("electricMotor", "shroudStainless", [5]);
 
   printBounds("CHLF(T)12-20", scene);
@@ -154,7 +155,7 @@ async function convertNis(occt) {
     }
     const geo = mergeMeshList(res.meshes, meshIndices, xform);
     const mesh = new THREE.Mesh(geo);
-    mesh.name = `${groupName}__${materialKey}`;
+    mesh.name = groupName;
     mesh.userData = { materialKey };
     grp.add(mesh);
   };

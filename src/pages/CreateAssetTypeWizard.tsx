@@ -202,7 +202,15 @@ export const CreateAssetTypeWizard: React.FC = () => {
                 </div>
               </div>
 
-              <MachineViewer modelKey={chosenModel.model_key} height={460} />
+              <MachineViewer
+                modelKey={chosenModel.model_key}
+                parts={chosenModel.parts.map((p) => ({
+                  component_id: p.component_id,
+                  label: p.label,
+                  explode_vector: p.explode_vector ?? [0, 0, 0],
+                }))}
+                height={460}
+              />
             </div>
           )}
 

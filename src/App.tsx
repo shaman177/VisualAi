@@ -20,8 +20,17 @@ import { AssetDetailPage } from "./pages/AssetDetailPage";
 import { RulesPage } from "./pages/RulesPage";
 import { RuleBuilderPage } from "./pages/RuleBuilderPage";
 import { ActivityLogPage } from "./pages/ActivityLogPage";
+import { ApproverPage } from "./pages/ApproverPage";
+import { TechnicianPage } from "./pages/TechnicianPage";
+import type { UserRole } from "./api/types";
 
-const RequireAdmin: React.FC = () => {
+function roleHome(role: UserRole): string {
+  if (role === "approver") return "/approver";
+  if (role === "technician") return "/technician";
+  return "/";
+}
+
+const RequireRole: React.FC<{ role: UserRole }> = ({ role }) => {
   const { user, isLoading } = useAuth();
   if (isLoading) {
     return (
@@ -32,7 +41,7 @@ const RequireAdmin: React.FC = () => {
   }
   if (!user) return <Navigate to="/login" replace />;
   if (user.must_change_password) return <Navigate to="/change-password" replace />;
-  if (user.role !== "admin") return <Navigate to="/pending" replace />;
+  if (user.role !== role) return <Navigate to={roleHome(user.role)} replace />;
   return (
     <AppShell>
       <Outlet />
@@ -48,7 +57,7 @@ export function App() {
       <Route path="/change-password" element={<ChangePasswordPage />} />
       <Route path="/pending" element={<PendingWorkspacePage />} />
 
-      <Route element={<RequireAdmin />}>
+      <Route element={<RequireRole role="admin" />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/plan-and-users" element={<PlanAndUsersPage />} />
         <Route path="/plants" element={<PlantsPage />} />
@@ -63,6 +72,20 @@ export function App() {
         <Route path="/rules/new" element={<RuleBuilderPage />} />
         <Route path="/rules/:id/edit" element={<RuleBuilderPage />} />
         <Route path="/activity" element={<ActivityLogPage />} />
+      </Route>
+
+      <Route element={<RequireRole role="approver" />}>
+        <Route path="/approver" element={<ApproverPage view="queues" />} />
+        <Route path="/approver/history" element={<ApproverPage view="history" />} />
+        <Route path="/approver/assets" element={<ApproverPage view="assets" />} />
+        <Route path="/approver/assets/:id" element={<ApproverPage view="assets" />} />
+      </Route>
+
+      <Route element={<RequireRole role="technician" />}>
+        <Route path="/technician" element={<TechnicianPage view="workspace" />} />
+        <Route path="/technician/history" element={<TechnicianPage view="history" />} />
+        <Route path="/technician/assets" element={<TechnicianPage view="assets" />} />
+        <Route path="/technician/assets/:id" element={<TechnicianPage view="assets" />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

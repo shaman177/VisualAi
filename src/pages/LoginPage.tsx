@@ -16,6 +16,12 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
+function roleHomePath(role: string): string {
+  if (role === "approver") return "/approver";
+  if (role === "technician") return "/technician";
+  return "/";
+}
+
 export const LoginPage: React.FC = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
@@ -38,8 +44,7 @@ export const LoginPage: React.FC = () => {
 
   if (user) {
     if (user.must_change_password) return <Navigate to="/change-password" replace />;
-    if (user.role !== "admin") return <Navigate to="/pending" replace />;
-    return <Navigate to="/" replace />;
+    return <Navigate to={roleHomePath(user.role)} replace />;
   }
 
   const onSubmit = async (values: LoginForm) => {
@@ -49,10 +54,8 @@ export const LoginPage: React.FC = () => {
       setUser(loggedIn);
       if (loggedIn.must_change_password) {
         navigate("/change-password", { replace: true });
-      } else if (loggedIn.role !== "admin") {
-        navigate("/pending", { replace: true });
       } else {
-        navigate("/", { replace: true });
+        navigate(roleHomePath(loggedIn.role), { replace: true });
       }
     } catch (err) {
       if (err instanceof ApiError) {

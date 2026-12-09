@@ -12,3 +12,5 @@ backend/**/__pycache__/
 backend/.pytest_cache/
 backend/cmms_dev.db
 backend/storage/
+test-results/
+playwright-report/

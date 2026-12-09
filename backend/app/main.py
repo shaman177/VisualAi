@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import os
 import threading
@@ -5,11 +6,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, text
 
+from app.ai_status import check_ollama_startup
 from app.config import get_settings
-from app.database import Base, SessionLocal, engine
+from app.database import Base, SessionLocal, engine, get_vector_mode, log_database_mode
 from app.errors import register_exception_handlers
 from app.models import Plan
 from app.routers import (
+    ai,
     asset_types,
     assets,
     auth,
@@ -18,9 +21,13 @@ from app.routers import (
     plans,
     plants,
     rules,
+    telemetry,
     users,
+    workspaces,
 )
+from app.scheduler import start_scheduler, stop_scheduler
 from app.seed import seed_database
+from app.ws_manager import ws_manager
 
 settings = get_settings()
 _INIT_LOCK = threading.Lock()
@@ -47,7 +54,16 @@ def ensure_db_initialized() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     ensure_db_initialized()
-    yield
+    ws_manager.set_loop(asyncio.get_running_loop())
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        log_database_mode(engine)
+        check_ollama_startup()
+        start_scheduler()
+    try:
+        yield
+    finally:
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            stop_scheduler()
 
 
 app = FastAPI(title="CMMS Admin API", version="1.0.0", lifespan=lifespan)
@@ -76,6 +92,9 @@ app.include_router(documents.router, prefix="/api/v1")
 app.include_router(assets.router, prefix="/api/v1")
 app.include_router(rules.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
+app.include_router(workspaces.router, prefix="/api/v1")
+app.include_router(telemetry.router, prefix="/api/v1")
+app.include_router(ai.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")
@@ -86,4 +105,4 @@ def health_check():
         db.execute(text("SELECT 1"))
     finally:
         db.close()
-    return {"status": "ok"}
+    return {"status": "ok", "vector_mode": get_vector_mode()}

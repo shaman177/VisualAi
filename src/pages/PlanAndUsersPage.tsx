@@ -22,8 +22,8 @@ import {
 
 const ROLE_EXPLANATIONS: Record<UserRole, string> = {
   admin: "Full access to setup, plants, asset types, assets, rules, and team.",
-  approver: "Reviews and approves work order requests (available in the next release).",
-  technician: "Receives alerts and completes maintenance work orders (available in the next release).",
+  approver: "Reviews and approves Tier 2 work order requests and post-repair QA sign-off.",
+  technician: "Receives live alerts, repairs equipment with photo evidence, and uses the AI copilot.",
 };
 
 function generateTempPassword(): string {
@@ -71,6 +71,7 @@ export const PlanAndUsersPage: React.FC = () => {
   const [newFullName, setNewFullName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newRole, setNewRole] = useState<UserRole>("technician");
+  const [newPlantId, setNewPlantId] = useState<string>("");
   const [tempPassword, setTempPassword] = useState("");
   const [createdPasswordView, setCreatedPasswordView] = useState<{
     title: string;
@@ -82,6 +83,7 @@ export const PlanAndUsersPage: React.FC = () => {
   const [editUserTarget, setEditUserTarget] = useState<User | null>(null);
   const [editName, setEditName] = useState("");
   const [editRole, setEditRole] = useState<UserRole>("technician");
+  const [editPlantId, setEditPlantId] = useState<string>("");
   const [editUserError, setEditUserError] = useState<string | null>(null);
 
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
@@ -121,6 +123,24 @@ export const PlanAndUsersPage: React.FC = () => {
     queryFn: api.listPlans,
   });
 
+  const plantsQuery = useQuery({
+    queryKey: ["plants", "users-page"],
+    queryFn: () => api.listPlants({ page_size: 100 }),
+  });
+
+  const aiStatusQuery = useQuery({
+    queryKey: ["ai-status"],
+    queryFn: api.aiStatus,
+  });
+
+  const plantsById = useMemo(() => {
+    const map: Record<number, string> = {};
+    plantsQuery.data?.items.forEach((p) => {
+      map[p.id] = p.name;
+    });
+    return map;
+  }, [plantsQuery.data]);
+
   const activeAdminCount = useMemo(() => {
     const items = usersQuery.data?.items ?? [];
     return items.filter((u) => u.role === "admin" && u.is_active).length;
@@ -158,8 +178,13 @@ export const PlanAndUsersPage: React.FC = () => {
   });
 
   const updateUserMut = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: { full_name: string; role: UserRole } }) =>
-      api.updateUser(id, payload),
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: { full_name: string; role: UserRole; plant_id: number | null };
+    }) => api.updateUser(id, payload),
     onSuccess: async () => {
       await invalidateTeamAndOrg();
       setEditUserTarget(null);
@@ -235,6 +260,7 @@ export const PlanAndUsersPage: React.FC = () => {
     setNewFullName("");
     setNewEmail("");
     setNewRole("technician");
+    setNewPlantId("");
     setTempPassword(generateTempPassword());
     setUserFormError(null);
     setAddUserOpen(true);
@@ -244,6 +270,7 @@ export const PlanAndUsersPage: React.FC = () => {
     setEditUserTarget(u);
     setEditName(u.full_name);
     setEditRole(u.role);
+    setEditPlantId(u.plant_id != null ? String(u.plant_id) : "");
     setEditUserError(null);
   };
 
@@ -359,6 +386,9 @@ export const PlanAndUsersPage: React.FC = () => {
           <Tabs.Trigger value="plans" className="tabs__tab">
             Plans
           </Tabs.Trigger>
+          <Tabs.Trigger value="ai" className="tabs__tab">
+            AI providers
+          </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="users">
@@ -464,6 +494,7 @@ export const PlanAndUsersPage: React.FC = () => {
                           <tr>
                             <th>User</th>
                             <th>Role</th>
+                            <th>Plant</th>
                             <th>Status</th>
                             <th>Last sign-in</th>
                             <th className="table__actions">Actions</th>
@@ -494,6 +525,13 @@ export const PlanAndUsersPage: React.FC = () => {
                                   <Badge tone={u.role === "admin" ? "inspection" : "neutral"}>
                                     {roleLabel}
                                   </Badge>
+                                </td>
+                                <td>
+                                  {u.plant_id != null ? (
+                                    <span>{plantsById[u.plant_id] ?? `Plant #${u.plant_id}`}</span>
+                                  ) : (
+                                    <span className="muted">All plants</span>
+                                  )}
                                 </td>
                                 <td>
                                   <Badge tone={u.is_active ? "success" : "neutral"}>
@@ -799,6 +837,84 @@ export const PlanAndUsersPage: React.FC = () => {
             )}
           </div>
         </Tabs.Content>
+
+        <Tabs.Content value="ai">
+          <div className="section-stack">
+            {aiStatusQuery.isLoading ? (
+              <TableSkeleton rows={4} cols={3} />
+            ) : aiStatusQuery.isError || !aiStatusQuery.data ? (
+              <ErrorState
+                message="We couldn't load AI provider configuration."
+                onRetry={() => aiStatusQuery.refetch()}
+              />
+            ) : (
+              <>
+                <div className="panel panel__body" style={{ display: "grid", gap: "var(--s-3)" }}>
+                  <div className="section-head">
+                    <div>
+                      <h3>AI Provider Router &amp; Local Fallback</h3>
+                      <p className="muted" style={{ fontSize: "var(--text-sm)" }}>
+                        Order: {aiStatusQuery.data.provider_order.join(" → ")} · Active fallback:{" "}
+                        <strong>{aiStatusQuery.data.fallback_mode}</strong>
+                      </p>
+                    </div>
+                    <Badge tone={aiStatusQuery.data.ollama_reachable ? "success" : "workorder"}>
+                      {aiStatusQuery.data.ollama_reachable ? "Ollama Online" : "Ollama Offline (Mock Ready)"}
+                    </Badge>
+                  </div>
+                  <div className="table__secondary">{aiStatusQuery.data.ollama_message}</div>
+                </div>
+
+                <div className="panel">
+                  <div className="panel__head">
+                    <h3>Configured Providers</h3>
+                    <span className="muted" style={{ fontSize: "var(--text-xs)" }}>
+                      API keys live only in backend .env and are never sent to the browser.
+                    </span>
+                  </div>
+                  <div className="table-wrap">
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th>Provider</th>
+                          <th>Status</th>
+                          <th>Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aiStatusQuery.data.providers.map((p) => (
+                          <tr key={p.name}>
+                            <td className="table__primary" style={{ textTransform: "capitalize" }}>
+                              {p.name}
+                            </td>
+                            <td>
+                              {p.name === "ollama" ? (
+                                <Badge tone={p.reachable ? "success" : "workorder"}>
+                                  {p.reachable ? "Reachable" : "Not running"}
+                                </Badge>
+                              ) : (
+                                <Badge tone={p.configured ? "success" : "neutral"}>
+                                  {p.configured ? "Configured" : "Not configured"}
+                                </Badge>
+                              )}
+                            </td>
+                            <td className="table__secondary">
+                              {p.name === "ollama"
+                                ? `Chat: ${p.chat_model} · Embed: ${p.embed_model}`
+                                : p.configured
+                                ? "API key loaded in backend environment"
+                                : "Skipped automatically by router"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </Tabs.Content>
       </Tabs.Root>
 
       {/* Add User Dialog */}
@@ -823,6 +939,7 @@ export const PlanAndUsersPage: React.FC = () => {
                   full_name: newFullName.trim(),
                   email: newEmail.trim(),
                   role: newRole,
+                  plant_id: newPlantId ? Number(newPlantId) : null,
                   temporary_password: tempPassword,
                 });
               }}
@@ -876,6 +993,25 @@ export const PlanAndUsersPage: React.FC = () => {
                     <option value="technician">Technician</option>
                   </select>
                   <span className="field__hint">{ROLE_EXPLANATIONS[newRole]}</span>
+                </div>
+
+                <div className="field">
+                  <label className="field__label" htmlFor="add-user-plant">
+                    Plant scope <span className="field__optional">optional</span>
+                  </label>
+                  <select
+                    id="add-user-plant"
+                    className="select"
+                    value={newPlantId}
+                    onChange={(e) => setNewPlantId(e.target.value)}
+                  >
+                    <option value="">All plants (org-wide)</option>
+                    {plantsQuery.data?.items.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="field">
@@ -996,7 +1132,11 @@ export const PlanAndUsersPage: React.FC = () => {
                 setEditUserError(null);
                 updateUserMut.mutate({
                   id: editUserTarget.id,
-                  payload: { full_name: editName.trim(), role: editRole },
+                  payload: {
+                    full_name: editName.trim(),
+                    role: editRole,
+                    plant_id: editPlantId ? Number(editPlantId) : null,
+                  },
                 });
               }}
             >
@@ -1033,6 +1173,24 @@ export const PlanAndUsersPage: React.FC = () => {
                     <option value="technician">Technician</option>
                   </select>
                   <span className="field__hint">{ROLE_EXPLANATIONS[editRole]}</span>
+                </div>
+                <div className="field">
+                  <label className="field__label" htmlFor="edit-user-plant">
+                    Plant scope <span className="field__optional">optional</span>
+                  </label>
+                  <select
+                    id="edit-user-plant"
+                    className="select"
+                    value={editPlantId}
+                    onChange={(e) => setEditPlantId(e.target.value)}
+                  >
+                    <option value="">All plants (org-wide)</option>
+                    {plantsQuery.data?.items.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div className="dialog__foot">

@@ -59,8 +59,22 @@ def create_access_token(user_id: int, role: str) -> str:
     payload = {
         "sub": str(user_id),
         "role": role,
+        "type": "access",
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)).timestamp()),
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+
+def create_refresh_token(user_id: int, role: str) -> str:
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "role": role,
+        "type": "refresh",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)).timestamp()),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
 
@@ -78,6 +92,19 @@ def set_auth_cookie(response: Response, token: str) -> None:
     )
 
 
+def set_refresh_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
+    response.set_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.COOKIE_SECURE,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        path="/",
+    )
+
+
 def clear_auth_cookie(response: Response) -> None:
     settings = get_settings()
     response.delete_cookie(
@@ -86,15 +113,49 @@ def clear_auth_cookie(response: Response) -> None:
         samesite="lax",
         path="/",
     )
+    response.delete_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+
+
+def _extract_token(request: Request) -> str | None:
+    settings = get_settings()
+    cookie_token = request.cookies.get(settings.AUTH_COOKIE_NAME)
+    if cookie_token:
+        return cookie_token
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip() or None
+    return None
+
+
+def decode_refresh_token(token: str) -> int:
+    settings = get_settings()
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        if payload.get("type") != "refresh":
+            raise ValueError("Invalid token type")
+        return int(payload["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        raise ApiException(
+            status_code=401,
+            code="unauthorized",
+            message="Your refresh session has expired. Sign in again.",
+        )
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     settings = get_settings()
-    token = request.cookies.get(settings.AUTH_COOKIE_NAME)
+    token = _extract_token(request)
     if not token:
         raise ApiException(status_code=401, code="unauthorized", message="Sign in to continue.")
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        if payload.get("type", "access") != "access":
+            raise ValueError("Invalid token type")
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         raise ApiException(status_code=401, code="unauthorized", message="Your session has expired. Sign in again.")
@@ -111,17 +172,40 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
-def require_admin(user: User = Depends(get_current_user)) -> User:
-    if user.must_change_password:
+def require_roles(*allowed_roles: str):
+    allowed = set(allowed_roles)
+
+    def _dependency(user: User = Depends(get_current_user)) -> User:
+        if user.must_change_password:
+            raise ApiException(
+                status_code=403,
+                code="password_change_required",
+                message="Change your temporary password before continuing.",
+            )
+        if user.role not in allowed:
+            raise ApiException(
+                status_code=403,
+                code="forbidden",
+                message=f"Access denied for role '{user.role}'.",
+            )
+        return user
+
+    return _dependency
+
+
+require_admin = require_roles("admin")
+require_approver = require_roles("approver")
+require_technician = require_roles("technician")
+require_any_role = require_roles("admin", "approver", "technician")
+
+
+def enforce_plant_scope(user: User, plant_id: int | None) -> None:
+    """Restrict non-admin plant-scoped users to their assigned plant_id."""
+    if user.role == "admin":
+        return
+    if user.plant_id is not None and plant_id is not None and user.plant_id != plant_id:
         raise ApiException(
             status_code=403,
-            code="password_change_required",
-            message="Change your temporary password before using the admin console.",
+            code="forbidden_plant",
+            message="You do not have permission to access another plant.",
         )
-    if user.role != "admin":
-        raise ApiException(
-            status_code=403,
-            code="forbidden",
-            message="Admin access is required for this section.",
-        )
-    return user

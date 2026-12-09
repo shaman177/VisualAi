@@ -197,44 +197,6 @@ def update_plant(
     return _plant_to_out(db, plant)
 
 
-@router.get("/{plant_id}", response_model=PlantDetailOut)
-def get_plant(
-    plant_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
-) -> PlantDetailOut:
-    plant = db.scalar(
-        select(Plant).where(Plant.id == plant_id, Plant.org_id == current_user.org_id)
-    )
-    if plant is None:
-        raise ApiException(status_code=404, code="not_found", message="Plant not found.")
-
-    summary = _plant_to_out(db, plant)
-    assets = db.scalars(
-        select(Asset).where(Asset.plant_id == plant.id).order_by(Asset.name.asc())
-    ).all()
-    docs = db.scalars(
-        select(Document)
-        .where(Document.plant_id == plant.id)
-        .order_by(Document.uploaded_at.desc())
-    ).all()
-
-    asset_ids = [a.id for a in assets]
-    rules_summary = {"emergency": 0, "workorder": 0, "inspection": 0}
-    if asset_ids:
-        rules = db.scalars(select(Rule).where(Rule.asset_id.in_(asset_ids))).all()
-        for r in rules:
-            if r.response in rules_summary:
-                rules_summary[r.response] += 1
-
-    return PlantDetailOut(
-        **summary.model_dump(),
-        documents=[doc_to_out(db, d) for d in docs],
-        assets=[_asset_to_out(db, a) for a in assets],
-        rules_summary=rules_summary,
-    )
-
-
 @router.post("/{plant_id}/deactivate", response_model=PlantOut)
 def deactivate_plant(
     plant_id: int,
@@ -262,44 +224,6 @@ def deactivate_plant(
     return _plant_to_out(db, plant)
 
 
-@router.get("/{plant_id}", response_model=PlantDetailOut)
-def get_plant(
-    plant_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
-) -> PlantDetailOut:
-    plant = db.scalar(
-        select(Plant).where(Plant.id == plant_id, Plant.org_id == current_user.org_id)
-    )
-    if plant is None:
-        raise ApiException(status_code=404, code="not_found", message="Plant not found.")
-
-    summary = _plant_to_out(db, plant)
-    assets = db.scalars(
-        select(Asset).where(Asset.plant_id == plant.id).order_by(Asset.name.asc())
-    ).all()
-    docs = db.scalars(
-        select(Document)
-        .where(Document.plant_id == plant.id)
-        .order_by(Document.uploaded_at.desc())
-    ).all()
-
-    asset_ids = [a.id for a in assets]
-    rules_summary = {"emergency": 0, "workorder": 0, "inspection": 0}
-    if asset_ids:
-        rules = db.scalars(select(Rule).where(Rule.asset_id.in_(asset_ids))).all()
-        for r in rules:
-            if r.response in rules_summary:
-                rules_summary[r.response] += 1
-
-    return PlantDetailOut(
-        **summary.model_dump(),
-        documents=[doc_to_out(db, d) for d in docs],
-        assets=[_asset_to_out(db, a) for a in assets],
-        rules_summary=rules_summary,
-    )
-
-
 @router.post("/{plant_id}/reactivate", response_model=PlantOut)
 def reactivate_plant(
     plant_id: int,
@@ -325,41 +249,3 @@ def reactivate_plant(
     db.commit()
     db.refresh(plant)
     return _plant_to_out(db, plant)
-
-
-@router.get("/{plant_id}", response_model=PlantDetailOut)
-def get_plant(
-    plant_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
-) -> PlantDetailOut:
-    plant = db.scalar(
-        select(Plant).where(Plant.id == plant_id, Plant.org_id == current_user.org_id)
-    )
-    if plant is None:
-        raise ApiException(status_code=404, code="not_found", message="Plant not found.")
-
-    summary = _plant_to_out(db, plant)
-    assets = db.scalars(
-        select(Asset).where(Asset.plant_id == plant.id).order_by(Asset.name.asc())
-    ).all()
-    docs = db.scalars(
-        select(Document)
-        .where(Document.plant_id == plant.id)
-        .order_by(Document.uploaded_at.desc())
-    ).all()
-
-    asset_ids = [a.id for a in assets]
-    rules_summary = {"emergency": 0, "workorder": 0, "inspection": 0}
-    if asset_ids:
-        rules = db.scalars(select(Rule).where(Rule.asset_id.in_(asset_ids))).all()
-        for r in rules:
-            if r.response in rules_summary:
-                rules_summary[r.response] += 1
-
-    return PlantDetailOut(
-        **summary.model_dump(),
-        documents=[doc_to_out(db, d) for d in docs],
-        assets=[_asset_to_out(db, a) for a in assets],
-        rules_summary=rules_summary,
-    )

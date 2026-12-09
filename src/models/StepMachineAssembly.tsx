@@ -25,8 +25,16 @@ interface ExtractedGroup {
   meshes: ExtractedMesh[];
 }
 
+export interface DbPartSpec {
+  component_id: string;
+  label: string;
+  explode_vector: [number, number, number];
+}
+
 export interface StepMachineAssemblyProps {
   machine: MachineDefinition;
+  parts?: DbPartSpec[];
+  modelUrl?: string | null;
   pass?: QualityPass;
   explode?: number;
   selectedGroup?: string | null;
@@ -47,8 +55,12 @@ const VALID_MATERIAL_KEYS = new Set<MaterialKey>([
   "chromeAccent",
 ]);
 
-function resolveMaterialKey(meshName: string): MaterialKey {
-  const parts = meshName.split("__");
+function resolveMaterialKey(mesh: THREE.Mesh): MaterialKey {
+  const userDataKey = mesh.userData?.materialKey as MaterialKey | undefined;
+  if (userDataKey && VALID_MATERIAL_KEYS.has(userDataKey)) {
+    return userDataKey;
+  }
+  const parts = mesh.name.split("__");
   const candidate = parts[parts.length - 1] as MaterialKey;
   if (VALID_MATERIAL_KEYS.has(candidate)) {
     return candidate;
@@ -58,6 +70,8 @@ function resolveMaterialKey(meshName: string): MaterialKey {
 
 export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
   machine,
+  parts,
+  modelUrl,
   pass = "optimization",
   explode = 0,
   selectedGroup = null,
@@ -69,7 +83,7 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
   onDrawCallCount,
 }) => {
   const { gl } = useThree();
-  const gltf = useGLTF(machine.modelUrl!);
+  const gltf = useGLTF(modelUrl || machine.modelUrl!);
   const groupRefs = useRef<Record<string, THREE.Group | null>>({});
   const lastDrawCallsRef = useRef<number>(-1);
 
@@ -87,12 +101,17 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
       emergency: createHighlightMaterial(materials.brushedStainless, "emergency"),
       workorder: createHighlightMaterial(materials.brushedStainless, "workorder"),
       inspection: createHighlightMaterial(materials.brushedStainless, "inspection"),
+      fault: createHighlightMaterial(materials.brushedStainless, "fault"),
     }),
     [materials]
   );
 
+  const faultMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+
   useEffect(() => {
+    faultMatRef.current = highlightMats.fault;
     return () => {
+      faultMatRef.current = null;
       materials.dispose();
       Object.values(highlightMats).forEach((m) => m.dispose());
     };
@@ -100,8 +119,24 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
 
   const extractedGroups: ExtractedGroup[] = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
-    return machine.subAssemblies.map((sub) => {
-      const node = gltf.scene.getObjectByName(sub.id);
+    const partSpecs: Array<{ id: string; explodeOffset: [number, number, number] }> =
+      parts && parts.length > 0
+        ? parts.map((p) => ({
+            id: p.component_id,
+            explodeOffset:
+              Array.isArray(p.explode_vector) && p.explode_vector.length === 3
+                ? p.explode_vector
+                : [0, 0, 0],
+          }))
+        : machine.subAssemblies.map((sub) => ({
+            id: sub.id,
+            explodeOffset: sub.explodeOffset,
+          }));
+
+    return partSpecs.map((sub) => {
+      const node =
+        gltf.scene.children.find((obj) => obj.name === sub.id) ??
+        gltf.scene.getObjectByName(sub.id);
       const meshes: ExtractedMesh[] = [];
       if (node) {
         let idx = 0;
@@ -110,7 +145,7 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
             meshes.push({
               key: `${sub.id}-${idx++}`,
               geometry: child.geometry,
-              materialKey: resolveMaterialKey(child.name),
+              materialKey: resolveMaterialKey(child),
             });
           }
         });
@@ -121,9 +156,13 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
         meshes,
       };
     });
-  }, [gltf.scene, machine]);
+  }, [gltf.scene, machine, parts]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
+    if (faultMatRef.current) {
+      faultMatRef.current.emissiveIntensity =
+        0.45 + 0.45 * (0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 5.0));
+    }
     const alpha = 1 - Math.exp(-12 * Math.min(delta, 0.1));
     for (const grpMeta of extractedGroups) {
       const grp = groupRefs.current[grpMeta.id];
@@ -182,6 +221,7 @@ export const StepMachineAssembly: React.FC<StepMachineAssemblyProps> = ({
             {grp.meshes.map((m) => (
               <mesh
                 key={m.key}
+                name={grp.id}
                 geometry={m.geometry}
                 material={
                   selected

@@ -14,6 +14,7 @@ export interface ApiErrorPayload {
 export interface User {
   id: number;
   org_id: number;
+  plant_id: number | null;
   email: string;
   full_name: string;
   role: UserRole;
@@ -70,6 +71,7 @@ export interface ManifestPart {
   component_id: string;
   label: string;
   parent_component_id: string | null;
+  explode_vector?: [number, number, number];
 }
 
 export interface ManifestMetric {
@@ -86,6 +88,8 @@ export interface AssetModelManifest {
   code: string;
   category: string;
   description: string;
+  source_type?: "CAD_STEP" | "IMG2THREEJS";
+  model_url?: string | null;
   parts: ManifestPart[];
   default_metrics: ManifestMetric[];
 }
@@ -96,6 +100,7 @@ export interface TypePart {
   component_id: string;
   label: string;
   parent_component_id: string | null;
+  explode_vector: [number, number, number];
 }
 
 export interface TypeMetric {
@@ -122,9 +127,30 @@ export interface DocumentItem {
   kind: DocumentKind;
   file_name: string;
   size_bytes: number;
+  status?: "pending" | "processing" | "ready" | "failed";
+  revision?: string;
+  approval_status?: string;
+  provenance?: "real_public" | "synthetic";
   uploaded_by: number | null;
   uploaded_by_name?: string | null;
   uploaded_at: string;
+}
+
+export interface AiProviderStatusItem {
+  name: string;
+  configured: boolean;
+  reachable?: boolean;
+  chat_model?: string;
+  embed_model?: string;
+  installed_models?: string[];
+}
+
+export interface AiStatusSummary {
+  providers: AiProviderStatusItem[];
+  provider_order: string[];
+  ollama_reachable: boolean;
+  ollama_message: string;
+  fallback_mode: string;
 }
 
 export interface AssetType {
@@ -294,4 +320,176 @@ export interface PaginatedResponse<T> {
   total: number;
   page: number;
   page_size: number;
+}
+
+export interface TelemetryPoint {
+  id: number;
+  ts: string;
+  metrics: Record<string, number>;
+  is_injected: boolean;
+}
+
+export interface AssetTelemetrySnapshot {
+  asset_id: number;
+  stream_id: string;
+  cursor_index: number;
+  fault_component_ids: string[];
+  points: TelemetryPoint[];
+}
+
+export interface AlertItem {
+  id: number;
+  plant_id: number | null;
+  asset_id: number;
+  asset_name: string;
+  asset_tag: string;
+  type_part_id: number | null;
+  part_label: string | null;
+  component_id: string | null;
+  rule_id: number | null;
+  tier: "EMERGENCY_4H" | "WARNING_24H_AUTO" | "INSPECTION_ALERT";
+  status: "OPEN" | "ACKNOWLEDGED" | "RAISED_WO" | "DISMISSED";
+  title: string;
+  summary: string;
+  metrics_snapshot: Record<string, number>;
+  created_at: string;
+}
+
+export type WorkOrderStatus =
+  | "PENDING_APPROVAL"
+  | "AUTO_APPROVED"
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "SUBMITTED_QA"
+  | "CLOSED"
+  | "ON_HOLD"
+  | "DISMISSED";
+
+export interface WorkOrderItem {
+  id: number;
+  org_id: number;
+  plant_id: number;
+  plant_name: string;
+  asset_id: number;
+  asset_name: string;
+  asset_tag: string;
+  model_key: string;
+  asset_type_name: string;
+  type_part_id: number | null;
+  part_label: string | null;
+  component_id: string | null;
+  rule_id: number | null;
+  alert_id: number | null;
+  tier: "EMERGENCY_4H" | "WARNING_24H_AUTO" | "INSPECTION_ALERT";
+  status: WorkOrderStatus;
+  title: string;
+  description: string | null;
+  sla_deadline: string | null;
+  auto_approve_at: string | null;
+  assigned_tech_id: number | null;
+  assigned_tech_name: string | null;
+  approved_by: number | null;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  closed_at: string | null;
+  hold_reason: string | null;
+  evidence_urls: string[];
+  repair_notes: string | null;
+  ai_summary: string | null;
+  ai_compliance_summary: string | null;
+  ai_breakdown_summary?: string | null;
+  telemetry_points?: TelemetryPoint[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApproverQueues {
+  pending_approval: WorkOrderItem[];
+  qa_queue: WorkOrderItem[];
+  counts: {
+    pending_approval: number;
+    qa_queue: number;
+    active_repairs: number;
+    closed_total: number;
+  };
+}
+
+export interface TechnicianWorkspaceData {
+  work_orders: WorkOrderItem[];
+  inspection_alerts: AlertItem[];
+  counts: {
+    emergency: number;
+    active_wos: number;
+    inspection_alerts: number;
+  };
+}
+
+export interface AssetWorkingsPayload {
+  asset: AssetDetail;
+  fault_component_ids: string[];
+  telemetry_points: TelemetryPoint[];
+  repair_history: WorkOrderItem[];
+}
+
+export interface TechnicianWorkOrderDetail {
+  work_order: WorkOrderItem;
+  asset: AssetDetail;
+  fault_component_ids: string[];
+  telemetry_points: TelemetryPoint[];
+  repair_history: WorkOrderItem[];
+  inherited_documents: DocumentItem[];
+  part_history_summary: string;
+}
+
+export interface PlantScopedAssetSummary {
+  id: number;
+  name: string;
+  tag: string;
+  status: AssetStatus;
+  plant_id: number;
+  plant_name: string;
+  asset_type_id: number;
+  asset_type_name: string;
+  model_key: string;
+  rules_count?: number;
+}
+
+export interface RagCitation {
+  chunk_id: number;
+  document_id: number;
+  document_title: string;
+  scope: "plant" | "asset_type" | "part" | "asset";
+  revision: string;
+  provenance: string;
+  page: number | null;
+  section: string | null;
+  excerpt: string;
+  score: number;
+}
+
+export interface AiChatResponse {
+  answer: string;
+  abstained: boolean;
+  citations: RagCitation[];
+  provider: string;
+  model: string;
+  badge: string;
+  used_fallback: boolean;
+}
+
+export interface PartDrawerContext {
+  asset_id: number;
+  asset_name: string;
+  component_id: string | null;
+  type_part_id: number | null;
+  part_label: string;
+  rules_count: number;
+  documents: DocumentItem[];
+  past_repairs: Array<{
+    id: number;
+    title: string;
+    repair_notes: string | null;
+    closed_at: string | null;
+  }>;
+  ai_summary: AiChatResponse;
 }

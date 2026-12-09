@@ -27,6 +27,7 @@ def _audit_to_out(entry: AuditLog, users_by_id: dict[int, User]) -> AuditLogOut:
     return AuditLogOut(
         id=entry.id,
         org_id=entry.org_id,
+        plant_id=entry.plant_id,
         user_id=entry.user_id,
         user_name=u.full_name if u else "System",
         user_email=u.email if u else None,
@@ -34,6 +35,7 @@ def _audit_to_out(entry: AuditLog, users_by_id: dict[int, User]) -> AuditLogOut:
         entity=entry.entity,
         entity_id=entry.entity_id,
         summary=entry.summary,
+        details_json=entry.details_json,
         created_at=entry.created_at,
     )
 

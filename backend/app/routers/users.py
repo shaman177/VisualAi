@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.audit import write_audit
 from app.database import get_db
 from app.errors import ApiException
-from app.models import User
+from app.models import Plant, User
 from app.quotas import check_user_quota
 from app.schemas import (
     ResetPasswordResponse,
@@ -92,9 +92,22 @@ def create_user(
             fields={"email": "This email is already registered."},
         )
 
+    if body.plant_id is not None:
+        plant = db.scalar(
+            select(Plant).where(Plant.id == body.plant_id, Plant.org_id == current_user.org_id)
+        )
+        if plant is None:
+            raise ApiException(
+                status_code=400,
+                code="invalid_plant",
+                message="Selected plant does not exist in your organization.",
+                fields={"plant_id": "Choose a valid plant."},
+            )
+
     temp_pw = body.temporary_password or _generate_temp_password()
     user = User(
         org_id=current_user.org_id,
+        plant_id=body.plant_id,
         email=email,
         full_name=body.full_name.strip(),
         password_hash=hash_password(temp_pw),
@@ -143,6 +156,19 @@ def update_user(
         user.full_name = body.full_name.strip()
     if body.role is not None:
         user.role = body.role
+    if "plant_id" in body.model_fields_set:
+        if body.plant_id is not None:
+            plant = db.scalar(
+                select(Plant).where(Plant.id == body.plant_id, Plant.org_id == current_user.org_id)
+            )
+            if plant is None:
+                raise ApiException(
+                    status_code=400,
+                    code="invalid_plant",
+                    message="Selected plant does not exist in your organization.",
+                    fields={"plant_id": "Choose a valid plant."},
+                )
+        user.plant_id = body.plant_id
 
     write_audit(
         db,

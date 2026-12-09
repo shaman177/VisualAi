@@ -1,93 +1,121 @@
-# PlantGuard CMMS — Admin Console (Phase 1)
+# PlantGuard CMMS — 3D Digital Twin & Hybrid AI Maintenance Platform
 
-Admin console for an industrial maintenance (CMMS) platform featuring interactive 3D machine models (`Fanel Mikser`, `CHLF(T)12-20`, `NIS(F)50-32-160 (0.55)`), team & subscription plan quotas, plants, asset types with parts and documents, physical assets, and a plain-English maintenance rule builder.
+PlantGuard CMMS combines interactive **3D digital twins** (`Fanel Mikser`, `CHLF(T)12-20`, `NIS(F)50-32-160 (0.55)`), simulated IoT telemetry with a **3-tier escalation workflow** (`EMERGENCY_4H`, `WARNING_24H_AUTO`, `INSPECTION_ALERT`), **three plant-scoped workspaces** (`Admin`, `Approver`, `Technician`), and a **multi-provider AI & 4-scope Hybrid RAG copilot**.
 
-## Stack
+---
 
-- **Frontend:** React 18, Vite, TypeScript (strict), React Router, TanStack Query, React Hook Form + Zod, Radix UI, Lucide icons, Sonner, `@react-three/fiber` + `@react-three/drei`.
-- **Backend:** FastAPI, SQLAlchemy 2, Alembic, PostgreSQL (and local SQLite fallback for non-Docker development), Pydantic v2, bcrypt, JWT (`httpOnly` `SameSite=Lax` cookie), pytest.
+## Tech Stack
 
-## How to Run
+- **Frontend:** React 18, TypeScript, Vite, Tailwind-compatible tokens, Radix UI, Lucide icons, React Three Fiber + Three.js (`mesh` names match `component_id`), TanStack Query, Recharts, React Hook Form + Zod, Sonner, Vitest, Playwright.
+- **Backend:** Python 3.12+ / 3.14, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, **PostgreSQL 17** (native, no Docker; optional `pgvector` with automatic `JSON` + NumPy cosine + PostgreSQL `tsvector` GIN full-text RRF fallback) and SQLite fallback for isolated tests, APScheduler, WebSockets, PyMuPDF4LLM, LiteLLM.
+- **AI & RAG:** Centralized `backend/app/ai_models.json` router (`Gemini -> Groq -> Cerebras -> OpenRouter -> Local Ollama -> Deterministic Mock`) with rate-limit cooldown failover, vision-only routing for repair photo checks, and Ollama `nomic-embed-text` (768-dim) + deterministic hash fallback.
 
-### Option A: Docker Compose (PostgreSQL + API) + Vite dev server
+---
 
-1. Copy `.env.example` to `.env` if you want to customize secrets or `ALLOW_PUBLIC_SIGNUP`.
-2. Start PostgreSQL and the FastAPI backend (runs `alembic upgrade head` and `python -m app.seed` automatically):
-   ```bash
-   docker compose up db api
-   ```
-3. In another terminal, install frontend packages and start Vite:
-   ```bash
-   npm install
-   npm run dev
-   ```
-4. Open `http://localhost:5173`.
+## Run from Scratch (Windows PowerShell)
 
-### Option B: Local Python + Node (without Docker)
+### 1. Install PostgreSQL 17 (Native) & Create Database
+Install PostgreSQL 17 using `winget` (or the EnterpriseDB Windows installer):
+```powershell
+winget install -e --id PostgreSQL.PostgreSQL.17 --accept-source-agreements --accept-package-agreements
+```
+Create the `plantguard` database in psql (default user `postgres`, port `5432`):
+```powershell
+psql -U postgres -c "CREATE DATABASE plantguard;"
+```
+> **Note on `pgvector`:** Visual C++ Build Tools / `pgvector` compilation is **not required**. When the `vector` extension is absent on PostgreSQL 17, PlantGuard runs in `postgres_numpy` mode: 768-dim embeddings are stored with `embedding_model`/`embedding_dim` metadata and searched via NumPy cosine similarity alongside PostgreSQL native `tsvector` + GIN full-text search and Reciprocal Rank Fusion (RRF).
 
-1. Backend (from `backend/`):
-   ```bash
-   python -m venv .venv
-   # Activate venv, then:
-   pip install -r requirements.txt
-   alembic upgrade head
-   python -m app.seed
-   uvicorn app.main:app --reload --port 8000
-   ```
-   By default without `DATABASE_URL` set, the backend uses `sqlite:///./cmms_dev.db` and stores uploaded documents in `backend/storage` (inside Docker, `/storage` volume).
-2. Frontend (from repo root):
-   ```bash
-   npm install
-   npm run dev
-   ```
+### 2. Optional: Local Ollama Setup (Offline Zero-Quota AI)
+If you want local neural chat & embeddings (machine baseline: 16 GB RAM / 4 GB GPU):
+```powershell
+winget install -e --id Ollama.Ollama
+ollama pull qwen2.5:7b      # or ollama pull qwen2.5:3b for lower VRAM usage
+ollama pull nomic-embed-text
+```
+If Ollama is not running or a model is not pulled, PlantGuard logs a warning at startup and falls back automatically to configured cloud keys or the deterministic `mock` provider without crashing.
 
-## Seed Command
+### 3. Configure Backend Environment
+Copy `.env.example` to `backend\.env` and set your PostgreSQL connection string and optional API keys:
+```powershell
+Copy-Item .env.example backend\.env
+```
+Edit `backend\.env` so `DATABASE_URL` points to PostgreSQL 17:
+```env
+DATABASE_URL=postgresql+psycopg://postgres:<YOUR_PASSWORD>@localhost:5432/plantguard
+```
+*(Optional cloud keys `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY` stay strictly in `backend\.env` and are never exposed to the browser.)*
 
-The seed script is idempotent and seeds the three plans (`Starter`, `Professional`, `Enterprise`), the default organization on `Starter`, `Main plant`, and the three built-in asset types with parts and realistic metric catalogs (leaving `users` empty so first-run `/signup` creates the admin account):
-
-```bash
+### 4. Backend Setup, Migrate, Seed & Run
+```powershell
 cd backend
-python -m app.seed
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe -m app.seed --demo
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
 
-## Verification Commands
+### 5. Frontend Setup & Run
+Open a second PowerShell terminal at the repository root:
+```powershell
+npm install
+npm run dev
+```
+Open **http://localhost:5173** in your browser.
 
-```bash
-# Frontend
+---
+
+## Seeded Demo Accounts (`--demo`)
+
+| Role | Email | Password | Plant Scope |
+|---|---|---|---|
+| **Admin** | `admin@plantguard.io` | `Admin123!` | Organization-wide |
+| **Approver** | `approver@plantguard.io` | `Approver123!` | Main plant |
+| **Technician** | `tech@plantguard.io` | `Tech123!` | Main plant |
+
+*(Seed also creates `Main plant`, `Plant B — Bottling`, 3 machines `MACHINE2034`, `PUMP-1`, `NIS-01`, 3-tier threshold rules, and 4 synthetic technical SOPs/manuals across Plant, Asset-type, Sub-component, and Machine-instance scopes.)*
+
+---
+
+## Verification & Evaluation Commands
+
+```powershell
+# Backend lint
+cd backend; .venv\Scripts\ruff.exe check app tests
+
+# Backend tests on SQLite (offline fallback)
+cd backend; .venv\Scripts\pytest.exe -v
+
+# Backend tests on real PostgreSQL 17 (creates/resets plantguard_test DB)
+cd backend; $env:TEST_USE_POSTGRES="1"; .venv\Scripts\pytest.exe -v
+
+# Golden-question RAG evaluation (against PostgreSQL)
+cd backend; .venv\Scripts\python.exe scripts\eval_rag.py
+
+# Frontend static checks, unit tests, and production build
 npm run typecheck
 npm run lint
+npm test
 npm run build
 
-# Backend tests
-cd backend
-pytest -v
+# End-to-end Playwright test (requires backend on :8000 and frontend on :5173)
+npx playwright test
 ```
 
-## How to Add a New 3D Model
-
-1. Place your `.glb` file in `public/models/<model-file>.glb` with named Three.js groups for each selectable part (`component_id`).
-2. Register the model entry in `src/models/machines.ts` (`MachineId`, `MACHINES`, `MACHINE_LIST`), listing each `subAssemblies` item with its exact group `id`, human `label`, and `explodeOffset`.
-3. Create matching manifest files in both `src/models/manifests/<model_key>.manifest.json` and `backend/app/manifests/<model_key>.manifest.json` using the exact same `component_id` group names and default metrics.
-4. Run `python -m app.seed` so the new asset type and parts are seeded idempotently.
+---
 
 ## Page Map
 
-| Route | Purpose |
-| --- | --- |
-| `/login` | Sign in with email and password |
-| `/signup` | First-run admin creation (closed after first user unless `ALLOW_PUBLIC_SIGNUP=true`) |
-| `/change-password` | Forced password update for temporary passwords |
-| `/pending` | Placeholder workspace for `approver` and `technician` roles |
-| `/` | Command center: 2-pane plant/machine workspace, 3D part inspector, 3-tier rules & logs |
-| `/plan-and-users` | Team & plan: users management (add, edit, reset password, deactivate) and plan usage/limits |
-| `/plants` | Plant locations list, add/edit dialog, deactivate/reactivate |
-| `/plants/:id` | Plant detail: machines in the plant, plant-level documents, 3-tier rule counts |
-| `/asset-types` | Asset types list |
-| `/asset-types/new` | 3-step wizard to create an asset type from a 3D model |
-| `/asset-types/:id` | 3D viewer + parts tree, part/machine documents (up to 25 MB), metric catalog, assets |
-| `/assets` | Assets list with plant, type, and status filters |
-| `/assets/new` | 3-step wizard to create an asset (with inline Add plant) |
-| `/assets/:id` | 3D overview with part-bound rules & docs, rules tab, inherited docs, details |
-| `/rules` | Rules list with filters, response badges, enable switch, duplicate, undoable delete |
-| `/rules/new`, `/rules/:id/edit` | 4-section rule builder with live plain-English sentence preview |
-| `/activity` | Filterable audit log (25 entries per page) |
+| Route | Role | Purpose |
+|---|---|---|
+| `/login`, `/signup`, `/change-password` | Public/Auth | Email/password login, first-run Admin signup, temporary password update |
+| `/` | Admin | Command Center: 2-pane plant/machine workspace, 3D Config/Live Fault twin, Simulation Bar, collapsible rules/logs |
+| `/plants`, `/plants/:id` | Admin | Plant management & plant-scoped document uploads |
+| `/asset-types`, `/asset-types/new`, `/asset-types/:id` | Admin | Asset type catalog, part display names, X/Y/Z `explode_vector` editor, metric limits, type/part docs |
+| `/assets`, `/assets/new`, `/assets/:id` | Admin | Asset inventory, 3-step creation wizard, 3D inspector, Fault Injector, rules, 4-scope docs, AI Copilot drawer |
+| `/rules`, `/rules/new`, `/rules/:id/edit` | Admin | Global multi-condition rule builder with live plain-English preview |
+| `/activity`, `/plan-and-users` | Admin | Audit log, user role & plant-scope management, Admin-only AI Provider readiness tab |
+| `/approver` | Approver | Tier 2 Pending Approvals (live 24h auto-approve countdown, Recharts breach trend, Approve/Dismiss) + QA Sign-Off Queue (photos, notes, AI compliance check, Approve & Close or On Hold) |
+| `/approver/history`, `/approver/assets`, `/approver/assets/:id` | Approver | Plant work-order history and read-only 3D machine twins |
+| `/technician` | Technician | SLA-sorted Work Order Queue (4h Emergencies first), Tier 3 Inspection Alerts with one-click Raise Work Order, auto-exploding 3D Repair Workspace, Start Repair, photo evidence QA upload, scoped AI Copilot |
+| `/technician/history`, `/technician/assets`, `/technician/assets/:id` | Technician | Plant history and Assets & Their Workings (3D twin, live telemetry charts, Simulation Bar, inherited manuals) |

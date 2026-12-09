@@ -4,6 +4,7 @@ import * as Switch from "@radix-ui/react-switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { api } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import type {
@@ -39,6 +40,38 @@ function formatDurationPhrase(amountStr: string, unit: "seconds" | "minutes"): s
   const label = unit === "minutes" ? (n === 1 ? "minute" : "minutes") : n === 1 ? "second" : "seconds";
   return ` for at least ${n} ${label}`;
 }
+
+const rulePayloadSchema = z
+  .object({
+    asset_id: z.number().int().positive("Select an asset."),
+    type_part_id: z.number().int().positive().nullable(),
+    name: z.string().trim().min(2, "Rule name must be at least 2 characters.").max(200),
+    response: z.enum(["emergency", "workorder", "inspection"]),
+    match: z.enum(["all", "any"]),
+    sla_hours: z.number().int().min(1).max(4).nullable(),
+    auto_approve_hours: z.number().int().min(1).max(72).nullable(),
+    notify_roles: z.array(z.enum(["admin", "approver", "technician"])),
+    is_enabled: z.boolean(),
+    conditions: z
+      .array(
+        z.object({
+          metric_key: z.string().min(1),
+          operator: z.enum(["gt", "gte", "lt", "lte", "eq", "between"]),
+          value: z.number().finite(),
+          value_to: z.number().finite().nullable(),
+          duration_seconds: z.number().int().min(0),
+        })
+      )
+      .min(1, "Add at least one condition."),
+  })
+  .superRefine((val, ctx) => {
+    if (val.response === "inspection" && val.notify_roles.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Select at least one role to notify for an inspection alert.",
+      });
+    }
+  });
 
 export const RuleBuilderPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -337,8 +370,29 @@ export const RuleBuilderPage: React.FC = () => {
       setFormError("Select at least one role to notify for an inspection alert.");
       return;
     }
-    if (!displayName.trim()) {
-      setFormError("Enter a rule name.");
+    const parsed = rulePayloadSchema.safeParse({
+      asset_id: effectiveAssetId,
+      type_part_id: typePartId ?? null,
+      name: displayName.trim(),
+      response,
+      match,
+      sla_hours: response === "emergency" ? Number(slaHours) : null,
+      auto_approve_hours: response === "workorder" ? Number(autoApproveHours) : null,
+      notify_roles: response === "inspection" ? notifyRoles : [],
+      is_enabled: isEnabled,
+      conditions: resolvedConditions.map((c) => {
+        const amt = Math.max(0, Math.round(Number(c.duration_amount) || 0));
+        return {
+          metric_key: c.metric_key,
+          operator: c.operator,
+          value: Number(c.value),
+          value_to: c.operator === "between" ? Number(c.value_to) : null,
+          duration_seconds: c.duration_unit === "minutes" ? amt * 60 : amt,
+        };
+      }),
+    });
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? "Check rule fields.");
       return;
     }
     saveMut.mutate();

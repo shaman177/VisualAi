@@ -40,6 +40,10 @@ def _doc_to_out(doc: Document, parts_by_id: dict[int, TypePart], users_by_id: di
         kind=doc.kind,
         file_name=doc.file_name,
         size_bytes=doc.size_bytes,
+        status=doc.status,
+        revision=doc.revision,
+        approval_status=doc.approval_status,
+        provenance=doc.provenance,
         uploaded_by=doc.uploaded_by,
         uploaded_by_name=uploader.full_name if uploader else None,
         uploaded_at=doc.uploaded_at,
@@ -72,6 +76,8 @@ def _asset_type_to_out(db: Session, at: AssetType) -> AssetTypeOut:
         category=at.category,
         description=at.description,
         model_key=at.model_key,
+        source_type=at.source_type,
+        model_url=at.model_url,
         is_active=at.is_active,
         parts_count=parts_count,
         assets_count=assets_count,
@@ -227,21 +233,29 @@ def create_asset_type(
         category=body.category.strip(),
         description=body.description.strip() if body.description else None,
         model_key=body.model_key,
+        source_type=manifest.get("source_type", "CAD_STEP"),
+        model_url=manifest.get("model_url"),
+        manifest_json=manifest,
         is_active=True,
     )
     db.add(at)
     db.flush()
 
+    manifest_parts_map = {p["component_id"]: p for p in manifest.get("parts", [])}
     parts_input = body.parts or [
         type("PartObj", (), p) for p in manifest.get("parts", [])
     ]
     for p in parts_input:
+        default_ev = manifest_parts_map.get(p.component_id, {}).get("explode_vector", [0.0, 0.0, 0.0])
+        raw_ev = getattr(p, "explode_vector", None)
+        ev = [float(x) for x in (raw_ev if raw_ev and raw_ev != [0.0, 0.0, 0.0] else default_ev)]
         db.add(
             TypePart(
                 asset_type_id=at.id,
                 component_id=p.component_id,
                 label=p.label.strip(),
                 parent_component_id=p.parent_component_id,
+                explode_vector=ev,
             )
         )
 
@@ -434,7 +448,10 @@ def update_part_label(
     if part is None:
         raise ApiException(status_code=404, code="not_found", message="Part not found.")
 
-    part.label = body.label.strip()
+    if body.label is not None:
+        part.label = body.label.strip()
+    if body.explode_vector is not None:
+        part.explode_vector = [float(x) for x in body.explode_vector]
     write_audit(
         db,
         org_id=current_user.org_id,
@@ -442,7 +459,7 @@ def update_part_label(
         action="update",
         entity="type_part",
         entity_id=part.id,
-        summary=f"Renamed part {part.component_id} on {at.name} to '{part.label}'.",
+        summary=f"Updated part {part.component_id} on {at.name} ('{part.label}').",
     )
     db.commit()
     db.refresh(part)
